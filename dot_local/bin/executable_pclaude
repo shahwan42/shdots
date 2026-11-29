@@ -1,3 +1,4 @@
 #!/bin/sh
-# Claude Code CLI on the personal login (own config dir, sessions, MCP auth).
-exec env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" claude "$@"
+# Claude Code CLI on the personal login (own config dir, sessions, MCP auth),
+# with permission prompts bypassed.
+exec env CLAUDE_CONFIG_DIR="$HOME/.claude-personal" claude --permission-mode bypassPermissions "$@"
