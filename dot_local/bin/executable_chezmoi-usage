@@ -368,7 +368,7 @@ def day(ts):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--days', type=int, default=90)
+    parser.add_argument('--days', type=int, default=60)
     parser.add_argument('--unused', action='store_true', help='only removal candidates')
     parser.add_argument('--source', type=Path, default=Path(os.environ.get(
         'CHEZMOI_SOURCE_DIR', HOME/'.local/share/chezmoi')))

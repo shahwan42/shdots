@@ -8,7 +8,7 @@
 #
 #   cleanupPeriodDays  transcripts are chezmoi-usage's evidence for skills and
 #                      MCP servers; the 30-day default is shorter than its
-#                      90-day window.
+#                      60-day window.
 #   hooks.SessionStart one entry running ~/.local/bin/pr-watch-hook, which starts
 #                      the read-only PR watch loop in chosen work repos. Added
 #                      only when missing; other hooks are left alone.
@@ -49,7 +49,7 @@ import json
 import os
 import pathlib
 
-OWNED = {"cleanupPeriodDays": 90}
+OWNED = {"cleanupPeriodDays": 60}
 
 path = pathlib.Path(os.environ["CLAUDE_SETTINGS_DIR"]) / "settings.json"
 HOOK = str(pathlib.Path.home() / ".local" / "bin" / "pr-watch-hook")
@@ -111,7 +111,7 @@ if hook_missing or guard_missing or allow_missing or any(settings.get(k) != v fo
     os.replace(tmp, path)
 PY
 then
-  hn settings ok "cleanupPeriodDays=90, pr-watch-hook, shell-guard-hook, allowlist"
+  hn settings ok "cleanupPeriodDays=60, pr-watch-hook, shell-guard-hook, allowlist"
 else
   echo "claude settings: could not update $CLAUDE_SETTINGS_DIR/settings.json (invalid JSON?); left unchanged." >&2
   hn settings fail "could not merge owned keys into settings.json"

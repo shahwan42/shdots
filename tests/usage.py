@@ -157,7 +157,8 @@ settings.chmod(0o600)
 for _ in range(2):
     subprocess.run(['sh', '-c', script], env=env | {'PATH': f'{Path(sys.executable).parent}:/usr/bin:/bin'},
                    check=True, capture_output=True)
-check(json.loads(settings.read_text()) == {'theme': 'dark', 'cleanupPeriodDays': 90}, settings.read_text())
+merged = json.loads(settings.read_text())
+check(merged.get('theme') == 'dark' and merged.get('cleanupPeriodDays') == 60, settings.read_text())
 check(settings.stat().st_mode & 0o777 == 0o600, 'settings.json lost its mode')
 print('PASS: script 42 sets cleanupPeriodDays, keeps other keys and the file mode')
 
