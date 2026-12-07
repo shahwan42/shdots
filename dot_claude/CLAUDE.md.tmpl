@@ -18,6 +18,11 @@
 
 **Briefing subagents**
 - Every subagent brief says: "Do not call `update_plan` or `wrap_up`; the main session owns the task list and the wrap-up. Return your findings as your final message." Subagents that call them are refused and waste the call.
+{{ if includeTemplate "has-work" . }}
+**Foodics work context**
+- Signed-in pages (GitHub Enterprise, Capital Admin, Snowsight and other work sites): Ahmed's Chrome holds the sessions, and this line is his standing request to use it. Open the page with Claude in Chrome first; ask him to sign in only when the extension is disconnected.
+- Facts saved in capital-api sessions (links, access paths, who owns what, tool quirks) are indexed in `~/.claude/projects/{{ .chezmoi.homeDir | replace "/" "-" }}-Code-foodics-capital-capital-api/memory/MEMORY.md`. In any other Foodics folder, read that index before asking Ahmed for a link or an access path.
+{{ end -}}
 {{ if and (eq .kind "vm") (eq .role "work") }}
 @RTK.md
 {{ end }}
