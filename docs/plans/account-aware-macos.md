@@ -2,8 +2,8 @@
 
 Current architecture (2026-10-03): `as-host/as` is personal; `as-host/foodics`
 is work. macOS is the primary development platform. Since 2026-11-24 the
-fleet has no Linux VMs: Multipass is removed and `as-dev`/`fdx-dev` no longer
-exist. fdx-host is a migrated copy of as-host. Tailscale identity remains
+fleet has no Linux machines, and VM support was removed from shdots on
+2026-12-08. fdx-host is a migrated copy of as-host. Tailscale identity remains
 unchanged.
 
 ```text
@@ -15,12 +15,12 @@ as-host
 
 ## Data and account boundaries
 
-`kind=mac|vm` selects platform behavior. `hostname` is the existing machine key;
+`kind=mac` selects platform behavior. `hostname` is the existing machine key;
 `username` records the current OS account, independently of the machine.
 `role=personal|work` selects consumers. Native `as` resolves to personal and
 `foodics` to work, including old Mac configs whose role is empty. Unknown
 accounts need an explicit role; mismatched known-user roles or recorded usernames
-fail rendering. VM roles remain explicit.
+fail rendering.
 
 `has-personal` / `has-work` are the common gates. Shared shell ergonomics, CLI,
 terminals, portable agent skills, Worktrunk and editor configuration go to both
@@ -47,7 +47,7 @@ the work render contains only historical work signers.
 
 `role=combined` is for a Mac where one account does both personal and work
 (planned for `as-host/as`, replacing the two-account split; also any fresh
-single-user Mac). It is Mac-only; VMs keep one explicit role. `as` may set
+single-user Mac). It is Mac-only; other machines keep one explicit role. `as` may set
 `personal` or `combined`; `foodics` stays `work`; other usernames choose.
 
 Both `has-personal` and `has-work` are true, plus `has-combined`. Identity is
@@ -66,7 +66,7 @@ routed per repository, not per OS account:
 - Worktrunk's config carries the Foodics hooks on work-role Macs (`work` and
   `combined`): `capital-deps`/`pay-deps` (pre-start `composer install`) and
   `capital-slot`/`pay-slot` (post-start `$HOME/Code/foodics/.dev/bin/slot create`).
-  Personal accounts and VMs render only `worktree-path`.
+  Personal accounts render only `worktree-path`.
 - `secret_integrations` stays one opt-in flag for both roles' references.
 
 Personal and work renders are byte-identical to before this role existed,
@@ -74,10 +74,9 @@ apart from `ai-tools-doctor` accepting the new value.
 
 ## Secret provisioning
 
-Native profiles ignore both retained age-encrypted targets (`.config/op/env` and
-`.ssh/config.d/foodics`) and never source the broad fleet service-account token.
-Do not copy the age identity into the work account. The ciphertext and source
-stash remain intact. Legacy VM handling is retained, not endorsed for new users.
+The age-encrypted VM files (`.config/op/env`, `.ssh/config.d/foodics`) were
+removed on 2026-12-08. No account uses the fleet service-account token or an
+age identity.
 
 `secret_integrations=false` is the work onboarding default. It prevents shell
 secret consumers. Existing personal targeted PAT consumers
@@ -155,15 +154,13 @@ generated configuration stays local (Codex and OpenCode were retired on
 2026-11-24). Worktrunk project
 approvals and agent plugin trust need local review; none are transplanted.
 
-Herdr defaults to local sessions. Native plugin onboarding is deferred rather
-than importing VM plugin/runtime state. Native shell startup never runs SSH
-into a VM. The old default `as-dev` helper and active workflow-launch keybind
-are removed, and `herdr-devbox` is retired. Native cleanup scripts
+Herdr defaults to local sessions. Native plugin onboarding is deferred, and
+`herdr-devbox` is retired. Native cleanup scripts
 are disabled: historical state is reviewed manually, not deleted at bootstrap.
 
 Native `auto_update=false` excludes the update LaunchAgent; the installer is
 inert and the update helper exits before fetching/applying. No AI scheduled
-job, personal integration session or obsolete VM service is copied. Tools'
+job or personal integration session is copied. Tools'
 configuration/install scripts would run on a future authorized apply, but
 none have run during Step 3. macOS defaults are an explicitly invoked helper,
 never a chezmoi run script. Existing live agents keep their current behavior
@@ -199,23 +196,21 @@ unexpected ownership tests override individual stat UIDs. A best-effort host
 Ghostty check uses the unchanged production predicate and skips when absent.
 Set `SHDOTS_AUDIT_DIR` to retain full dumps, diffs, dry-run output, command logs
 and syntax-check results. Tests use isolated config/cache/state and empty scratch
-destinations, override account username/home/source paths, exclude encrypted
-files and externals, and never execute run scripts. Externals are checked
+destinations, override account username/home/source paths, exclude externals, and never execute run scripts. Externals are checked
 statically; downloading/pulling them is deferred. Both native profiles, legacy
-empty-role configs, rejected identity mismatches, opt-in token consumers and
-Linux role renders are covered. Git config inheritance is checked using
+empty-role configs, rejected identity mismatches and opt-in token consumers
+are covered. Git config inheritance is checked using
 scratch `.git` pointer fixtures at two unrelated checkout paths.
 
 `foodics` still needs one verification from its own local terminal: initialize
 chezmoi configuration without applying, confirm `hostname=as-host`, username,
 role and onboarding flags, run `chezmoi diff --exclude=externals`, then `chezmoi apply --dry-run
 --verbose --exclude=externals`. Review its current unmanaged state and actual
-application paths. No age key is required. Excluding externals avoids a Neovim
+application paths. Excluding externals avoids a Neovim
 pull during this review; their later clone/pull needs its own onboarding check.
 
 Rollback before applying: continue using the original clean `main` checkout;
 the published migration branch is opt-in. After a later rollout, rollback must
 be account-local and reviewed; old mixed-identity configuration is not a safe
 work-account fallback. The preservation checkpoint and original source state
-remain intact. Restarting the duplicate legacy VM would restore the duplicate
-node-identity problem; require a separate identity decision before any restart.
+remain intact.

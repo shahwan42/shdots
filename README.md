@@ -8,7 +8,7 @@ macOS development runs natively on `as-host` in two isolated accounts.
 | as-host | as | personal | Ahmed Shahwan / a.shahwan42@gmail.com |
 | as-host | foodics | work | A. S. Foodics / a.shahwan@foodics.com |
 
-`kind=mac|vm` selects platform behavior; `hostname` names the physical machine;
+`kind=mac` selects platform behavior (the only kind today); `hostname` names the physical machine;
 `username` and `role` select account behavior. `has-personal` and `has-work`
 resolve one role, including older Mac configs with an empty role. Mismatched
 account data fails closed. See [native onboarding and boundaries](docs/plans/account-aware-macos.md).
@@ -45,14 +45,11 @@ writable store and `lockfile=false`.
 
 ## Secrets and background jobs
 
-Native accounts ignore retained encrypted files and never source the shared
-1Password service-account environment. Provision authentication separately in
-each account. Personal Gmail/Calendar and personal PAT consumers stay personal;
+Provision authentication separately in each account. Personal Gmail/Calendar and personal PAT consumers stay personal;
 work PAT consumers require an explicit integrations opt-in after work-vault review.
 SSH keys, package credentials, AWS logins, AI sessions, approvals and scheduled
 AI tasks remain unmanaged. Native profiles install no update LaunchAgent by
 default; the update helper also exits before doing work when disabled.
 
-Legacy VM provisioning (`provision/`, built on Multipass) was retired on
-2026-11-24. The [old fleet plan](docs/plans/fleet-topology.md) is historical. Legacy update timers follow `origin/main`; publishing a migration
-branch does not deploy it. Changes to `main` require an explicit rollout review.
+Linux VM support was removed on 2026-12-08. Update timers follow
+`origin/main`; publishing a branch does not deploy it. Changes to `main` require an explicit rollout review.

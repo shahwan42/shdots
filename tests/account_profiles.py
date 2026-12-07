@@ -248,7 +248,7 @@ def profile(label, username, role, kind='mac', extra=None):
 (ARTIFACTS/'expected-errors.txt').write_text('')
 # The personal render stats /Users/as, which other accounts cannot read. Run a
 # subset elsewhere with SHDOTS_PROFILES=work,combined; only a full run is a gate.
-ALL_PROFILES = ['personal', 'work', 'combined', 'linux-personal', 'linux-work']
+ALL_PROFILES = ['personal', 'work', 'combined']
 SELECTED = os.environ.get('SHDOTS_PROFILES', ','.join(ALL_PROFILES)).split(',')
 check(set(SELECTED) <= set(ALL_PROFILES), f'unknown profile in SHDOTS_PROFILES: {SELECTED}')
 identities = []
@@ -291,11 +291,9 @@ for email, expected_name, label, remote in identities:
 for username, role, expected in [('as','','personal'),('foodics','','work'),('as','combined','combined'),('ahmed','combined','combined')]:
     result = work('--override-data', json.dumps({'kind':'mac','role':role,'username':username,'chezmoi':{'username':username}}), 'execute-template', '{{ includeTemplate "account-role" . }}')
     check(result.stdout == expected, f'role resolution failed for {username}/{role!r}: {result.stdout}')
-# Mismatched identity and unknown accounts fail closed; foodics stays work-only
-# and VMs keep one explicit role.
+# Mismatched identity and unknown accounts fail closed; foodics stays work-only.
 for override in [{'role':'personal','chezmoi':{'username':'foodics'}}, {'role':'','chezmoi':{'username':'unknown'}}, {'username':'as','chezmoi':{'username':'foodics'}},
-                 {'role':'combined','chezmoi':{'username':'foodics'}}, {'role':'work','username':'as','chezmoi':{'username':'as'}},
-                 {'kind':'vm','role':'combined','username':'ubuntu','chezmoi':{'username':'ubuntu'}}]:
+                 {'role':'combined','chezmoi':{'username':'foodics'}}, {'role':'work','username':'as','chezmoi':{'username':'as'}}]:
     result = work('--override-data',json.dumps(override),'execute-template','{{ includeTemplate "has-personal" . }}',check=False)
     check(result.returncode != 0, 'invalid account identity unexpectedly accepted')
     with (ARTIFACTS/'expected-errors.txt').open('a') as f:
@@ -314,14 +312,9 @@ check(work('execute-template', expr).stdout == 'claude=no herdr=no', 'tools-pres
 (probe/'.local/bin').mkdir(parents=True)
 (probe/'.local/bin/claude').write_text('')
 check(work('execute-template', expr).stdout == 'claude=yes herdr=no', 'tools-present missed ~/.local/bin/claude')
-# Compatibility renders retain their explicit Linux role, without accessing ciphertext.
-if 'linux-personal' in SELECTED:
-    profile('linux-personal','ubuntu','personal','vm')
-if 'linux-work' in SELECTED:
-    profile('linux-work','ubuntu','work','vm')
 verify_bootstrap(ROOT, ARTIFACTS)
 run(['git','-C',str(ROOT),'diff','HEAD','--check'])
 if SELECTED != ALL_PROFILES:
     print('PARTIAL (not a release gate): profiles', ','.join(SELECTED))
-print('PASS: personal/work/combined native and Linux renders, init, syntax, secret boundaries, linked-worktree identities, non-mutating diff/apply, invalid identity rejection.')
+print('PASS: personal/work/combined native renders, init, syntax, secret boundaries, linked-worktree identities, non-mutating diff/apply, invalid identity rejection.')
 print('Audit artifacts:', ARTIFACTS)

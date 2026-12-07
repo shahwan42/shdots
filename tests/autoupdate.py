@@ -65,7 +65,7 @@ for k, v in {'user.name': 'Test', 'user.email': 'test@example.com', 'gpg.format'
 (home/'.local/bin').mkdir(parents=True)
 (home/'.local/bin/chezmoi').symlink_to(CHEZMOI)
 (home/'.config/chezmoi').mkdir(parents=True)
-(home/'.config/chezmoi/chezmoi.toml').write_text(f'sourceDir = {json.dumps(str(src))}\n[data]\nkind = "vm"\nrole = "personal"\n')
+(home/'.config/chezmoi/chezmoi.toml').write_text(f'sourceDir = {json.dumps(str(src))}\n[data]\nkind = "mac"\nrole = "personal"\n')
 
 # Origin with one signed commit; the source clone is applied and converged.
 git('init', '-q', '--bare', str(origin), cwd=tmp)
@@ -76,7 +76,7 @@ run([CHEZMOI, 'apply', '--no-tty'])
 
 updater = tmp/'chezmoi-autoupdate'
 updater.write_text(run([CHEZMOI, '--source', str(ROOT), 'execute-template', '--override-data',
-                        json.dumps({'kind': 'vm', 'role': 'personal', 'auto_update': True}),
+                        json.dumps({'kind': 'mac', 'role': 'personal', 'auto_update': True}),
                         '--file', str(ROOT/'dot_local/bin/executable_chezmoi-autoupdate.tmpl')]))
 
 
@@ -122,7 +122,7 @@ print('PASS: non-main checkout skipped')
 # and a converged home do not.
 notify = tmp/'chezmoi-autoupdate-notify'
 notify.write_text(run([CHEZMOI, '--source', str(ROOT), 'execute-template', '--override-data',
-                       json.dumps({'kind': 'vm', 'role': 'personal', 'auto_update': False}),
+                       json.dumps({'kind': 'mac', 'role': 'personal', 'auto_update': False}),
                        '--file', str(ROOT/'dot_local/bin/executable_chezmoi-autoupdate.tmpl')]))
 updater = notify
 (src/'dot_claude').mkdir()

@@ -21,8 +21,8 @@
 #           `herdr plugin list --json` .resolved_commit for drift detection,
 #           offline. For a commit-pinned entry ref == rev.
 #
-# as-host runs locally, with plugins deferred. The as-dev and fdx-dev VMs were
-# removed on 2026-11-24; a host missing here gets "nothing to do".
+# as-host runs locally, with plugins deferred. A host missing here gets
+# "nothing to do".
 # Do NOT populate the others from this machine.
 
 herdr:

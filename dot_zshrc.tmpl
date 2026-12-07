@@ -22,12 +22,6 @@ setopt share_history
 # mise next — everything below (aliases, completions, tool integrations) must
 # see the mise-managed tools on PATH during this same sourcing pass.
 (( $+commands[mise] )) && eval "$(mise activate zsh)"
-{{ if eq .kind "vm" }}
-# mise activate rebuilds PATH from __MISE_ORIG_PATH on every precmd, re-prepending
-# the mermaid-cli install dir ahead of ~/.local/bin — bind the VM wrapper by name
-# instead of relying on PATH order.
-[[ -x "$HOME/.local/bin/mmdc" ]] && mmdc() { command "$HOME/.local/bin/mmdc" "$@"; }
-{{ end }}
 
 # Fleet-wide interactive functions live as separate files so this loader stays
 # small and new helpers can be added without editing the main shell template.
@@ -73,20 +67,9 @@ alias gst='git status'
 # Personal aliases.
 alias n='nvim'
 
-# Inside kitty, route ssh through `kitten ssh` so the remote host gets kitty's
-# terminfo pushed to it (fixes garbled TUIs on hosts with no terminfo-kitty),
-# matching what Ghostty's ssh-terminfo shell integration did. Plain ssh
-# everywhere else. Herdr can inherit Kitty's environment, but its terminal
-# cannot complete Kitty's SSH bootstrap.
-if [[ -z ${_SHDOTS_AGENT_SHELL:-} && -n ${KITTY_WINDOW_ID:-} &&
-      ${HERDR_ENV:-} != 1 ]] && (( $+commands[kitten] )); then
-  alias ssh='kitten ssh'
-fi
 {{ if includeTemplate "has-work" . }}
 # Work aliases and environment.
 alias a='php artisan'
-{{ if eq .kind "vm" }}alias sail='sh $([ -f sail ] && echo sail || echo vendor/bin/sail)'
-{{ end -}}
 {{ end }}
 # Fuzzy repo jumper.
 if (( $+commands[fzf] )) && (( $+commands[fd] )); then

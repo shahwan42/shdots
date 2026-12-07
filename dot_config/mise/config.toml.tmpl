@@ -15,7 +15,7 @@
 lockfile = false
 
 [tools]
-# --- shared everywhere (mac + vm, personal + work) ---
+# --- shared everywhere (every machine, personal + work) ---
 node = "26.8.1"
 pnpm = "12.3.4"
 yarn = "4.18.0"
@@ -37,7 +37,6 @@ neovim = "0.12.5"
 "aqua:dandavison/delta" = "0.19.2"
 "aqua:cli/cli" = "2.100.0"
 uv = "0.12.10"
-age = "1.3.2"
 # gitleaks everywhere: the pre-commit hook is wired on every machine class and
 # fails closed without it (darwin/linux arm64+amd64 prebuilts all exist).
 gitleaks = "8.30.1"
@@ -52,7 +51,7 @@ python = "3.14.7"
 "npm:@mermaid-js/mermaid-cli" = "11.17.0"
 # Frontend + PHP LSP servers. Self-provisioning via the npm backend: pure-JS
 # shims with no postinstall download, so no probe-and-repair block is needed
-# in run_onchange_after_20 (unlike claude-code / mermaid-cli). Neovim's PHP
+# in run_onchange_after_20 (unlike mermaid-cli). Neovim's PHP
 # setup uses this intelephense directly (Mason disabled for it).
 # vtsls is the Volta TypeScript LSP: the npm package is @vtsls/language-server
 # (binary `vtsls`) — there is no plain `vtsls` package on the registry.
@@ -75,17 +74,6 @@ hunk = "0.21.1"
 "github:jorgerojas26/lazysql" = "0.5.6"
 {{ if ne .kind "mac" }}btop = "1.4.7"  # aqua prebuilt is linux-only; Mac gets btop from Homebrew
 {{ end -}}
-{{ if eq .kind "vm" }}
-# --- VM only: Claude Code (Macs: claude-code via its self-updating native
-# installer, deliberately unmanaged) ---
-"npm:@anthropic-ai/claude-code" = "2.1.261"
-# op CLI: Macs get it from the 1password-cli cask; VMs via the vfox plugin
-# (the aqua backend can't fetch it — op ships from 1Password's own CDN).
-"vfox:mise-plugins/vfox-1password" = "2.39.0"
-rust = "1.98.1"
-bun = "1.4.1"
-go = "1.27.1"
-{{ end -}}
 # General build, media and inspection utilities belong to both accounts.
 actionlint = "1.7.12"
 # Agents lint shell scripts with it; actionlint also uses it for `run:` steps.
@@ -97,7 +85,7 @@ cmake = "4.4.3"
 "pipx:commitizen" = "4.18.0"
 "pipx:Pygments" = "2.21.0"
 {{ if includeTemplate "has-work" . }}
-# --- work tools (Macs + work VMs) ---
+# --- work tools ---
 # zellij and deno were dropped fleet-wide 2026-08-29: herdr is the multiplexer,
 # Eternal Terminal the connection keep-alive, and Node (above) the JS runtime.
 awscli = "2.36.34"
@@ -106,8 +94,4 @@ awscli = "2.36.34"
 "github:ankitpokhrel/jira-cli" = { version = "1.7.0", exe = "jira" }
 # Optional SQL terminal interface; connections/authentication stay account-local.
 "pipx:harlequin" = "2.13.0"
-# rtk: compresses bash output before Claude Code reads it. The Bash PreToolUse
-# hook + CLAUDE.md reference are registered by
-# run_onchange_after_46-rtk-claude-hook.sh.tmpl, not here.
-rtk = "0.48.0"
 {{ end -}}

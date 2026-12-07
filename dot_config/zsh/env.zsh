@@ -34,12 +34,6 @@ if [[ -d "$HOME/.composer/vendor/bin" ]]; then
   path=("$HOME/.composer/vendor/bin" $path)
 fi
 
-# kitty.app ships its `kitten` / `kitty` CLIs inside the bundle and never puts
-# them on PATH. Add them on macOS so `kitten ssh`, `kitten icat`, etc. resolve
-# from any shell. No-op on machines without the bundle (Linux VMs).
-if [[ -d "/Applications/kitty.app/Contents/MacOS" ]]; then
-  path=($path "/Applications/kitty.app/Contents/MacOS")
-fi
 
 # pnpm global binaries. Pin PNPM_HOME to one XDG location on every machine
 # (overrides pnpm's per-OS default, e.g. ~/Library/pnpm on macOS) so global

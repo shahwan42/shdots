@@ -16,6 +16,6 @@
 {{-   fail "An explicit personal, work or combined account role is required; re-run chezmoi init" -}}
 {{- end -}}
 {{- if and (eq $role "combined") (ne .kind "mac") -}}
-{{-   fail "The combined role is for single-account Macs; VMs keep one explicit role" -}}
+{{-   fail "The combined role is for single-account Macs; other machines keep one explicit role" -}}
 {{- end -}}
 {{- $role -}}

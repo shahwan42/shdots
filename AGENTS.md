@@ -24,12 +24,12 @@ dotfiles work from here, not from a bare `~`.
 2. Prefer `chezmoi edit <target>` or edit the matching file under
    `~/.local/share/chezmoi`. Do not directly edit a rendered target as the
    primary workflow.
-3. Keep machine and account identity separate: `kind=mac|vm`, `hostname`,
+3. Keep machine and account identity separate: `kind=mac`, `hostname`,
    `username`, and `role=personal|work|combined`. Use `has-personal` /
    `has-work` for role gates; `combined` (one Mac account holding both) makes
    both true, so never treat them as mutually exclusive — gate the work-only
-   case as `has-work` and not `has-personal`. Native Macs are primary development environments; VM conditions
-   describe optional Linux compatibility only. Before changing account roles,
+   case as `has-work` and not `has-personal`. Macs are the only machine kind today;
+   Omarchy and VPS kinds will be added fresh. Before changing account roles,
    secrets, onboarding or scheduling, read `docs/plans/account-aware-macos.md`.
 4. If a rendered target was changed outside chezmoi, inspect it with
    `chezmoi diff` and reconcile it with `chezmoi merge <target>`. Use
@@ -123,20 +123,20 @@ review, and apply as above; do not use `chezmoi re-add` on this template.
   global toolchain outside the managed template and show up as drift. If the
   experiment graduates, promote it with the workflow above.
 
-## Linux compatibility
+## Fleet
 
-The fleet has no Linux VMs. It is two Macs: as-host and fdx-host, a migrated
-copy of as-host. Multipass was removed on 2026-11-24, the `as-dev` and `fdx-dev`
-VMs no longer exist, and the old VM-first tooling (`provision/`) is retired.
-`kind=vm` templates stay so a future Linux box can be onboarded by hand. Leave
-Tailscale identity unchanged unless explicitly requested.
+The fleet is Macs: as-host and fdx-host, a migrated copy of as-host. The old
+Linux VM support (`kind=vm`, age-encrypted files, rtk) was removed on
+2026-12-08. Omarchy machines and Ubuntu VPS boxes are planned and will get
+their own minimal kind; the systemd auto-update units and the
+`ne .kind "mac"` gates stay dormant for them. Leave Tailscale identity
+unchanged unless explicitly requested.
 
 ## Fleet health
 
 Auto-update follows `origin/main` only and skips a clone on any other branch.
 Before fast-forwarding it verifies the signature on every incoming commit, then
-renders the new tip from a `git archive` copy (externals and encrypted files
-excluded) and runs `zsh -n` on the rendered shell files; any failure refuses the
+renders the new tip from a `git archive` copy (externals excluded) and runs `zsh -n` on the rendered shell files; any failure refuses the
 update with a `fail` record, leaving the clone and `$HOME` untouched. There is
 no canary branch: this pre-apply check is the accepted gate. nvim-config pulls
 are not signature-verified (both decided 2026-10-25).
@@ -201,10 +201,8 @@ covers it against a scratch home.
 
 ## Account-local authentication
 
-Role gates choose consumers, not vault permissions. Native accounts ignore the
-legacy age-encrypted service-token and SSH-host files. Keep their source intact;
-provision new authentication in the intended account, with access to only that
-role's vaults. Never copy an age key, broad service-account environment, token
+Role gates choose consumers, not vault permissions. Provision authentication
+in the intended account, with access to only that role's vaults. Never copy an age key, broad service-account environment, token
 cache, AI login/session, scheduled task, SSH key or approval database across users.
 
 Personal consumers use personal GitHub and Gmail/Calendar. Work consumers use
@@ -241,5 +239,5 @@ their own `AGENTS.md`, `.agents/skills`, and MCP config.
 - **Project skills win.** Claude lets a global skill beat a
   same-named project skill, so never deploy a global skill (or adapter) whose
   name a project under `~/Code` already uses. See `docs/ai/skills.md`.
-- **Ownership:** Claude = native installer on Macs, mise on VMs.
+- **Ownership:** Claude Code comes from its native installer, never mise.
 - **Deferred parity work:** `docs/plans/ai-tooling-followups.md`.

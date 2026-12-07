@@ -21,7 +21,6 @@ keep mise:npm:intelephense                  PHP language server (Neovim, Mason d
 keep mise:npm:@vtsls/language-server        TypeScript language server (editor LSP, not shell-invoked)
 keep mise:npm:@vue/language-server          Vue language server (editor LSP, not shell-invoked)
 keep mise:npm:@tailwindcss/language-server  Tailwind language server (editor LSP, not shell-invoked)
-keep mise:rtk                               Claude Code Bash hook on work VMs (script 46)
 keep mise:npm:@sylphx/citra                 Claude's citra MCP server, launched by its shim (script 40)
 keep bin:chezmoi-health                     zshrc and every run script call it
 keep bin:chezmoi-autoupdate                 launchd agent / systemd timer

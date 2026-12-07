@@ -1,6 +1,6 @@
 #!/bin/sh
 # Keep the fleet converged without touching shell startup: run from launchd
-# (mac) / a systemd user timer (vm), auto-apply only when it is provably safe,
+# (mac) / a systemd user timer (Linux), auto-apply only when it is provably safe,
 # and otherwise leave a marker that zshrc surfaces as a one-line warning.
 #
 # Safe to auto-apply means: source clone has no local edits AND origin is a

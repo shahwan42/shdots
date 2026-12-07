@@ -11,7 +11,7 @@
 # Homebrew on the every-shell file too: `op` ships from the 1password-cli cask
 # on Macs, so the headless `ssh host 'op read …'` contract below needs it here.
 # Static prepend, not `brew shellenv` — this file must stay subprocess-free.
-# Sits ABOVE the mise prepends so mise still wins. No-op on VMs (no such dirs).
+# Sits ABOVE the mise prepends so mise still wins. No-op without Homebrew.
 for _hb in /opt/homebrew /usr/local; do
   [[ -d "$_hb/bin" && -x "$_hb/bin/brew" ]] && { path=("$_hb/bin" "$_hb/sbin" $path); export HOMEBREW_PREFIX="$_hb"; break; }
 done
@@ -20,14 +20,6 @@ unset _hb
 [[ -d "$HOME/.local/bin" ]] && path=("$HOME/.local/bin" $path)
 [[ -d "$HOME/.local/share/mise/shims" ]] && path=("$HOME/.local/share/mise/shims" $path)
 typeset -U path PATH
-
-# Legacy compatibility VMs retain their service-account environment. Native
-# users authenticate separately and never source this broad shared token.
-{{ if eq .kind "vm" }}[[ -r "$HOME/.config/op/env" ]] && source "$HOME/.config/op/env"
-{{ end -}}
-{{ if and (eq .kind "vm") (eq .role "work") }}
-export AWS_PROFILE=foodics_pay_export
-{{ end -}}
 
 {{ if and (includeTemplate "has-work" .) (not (includeTemplate "has-personal" .)) }}# Enterprise is the work CLI default; use GH_HOST=github.com for public GitHub.
 export GH_HOST=github.foodics.com

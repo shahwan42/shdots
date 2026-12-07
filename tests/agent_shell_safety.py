@@ -138,7 +138,7 @@ print -r -- "ssh_alias:${aliases[ssh]-<unset>}"
     check('ls_alias:eza --color=always --icons=always' in result.stdout,
           'ordinary interactive ls alias changed')
     check('l_alias:ls -lah' in result.stdout, 'ordinary interactive ls shortcuts changed')
-    check('ssh_alias:kitten ssh' in result.stdout, 'ordinary Kitty ssh alias changed')
+    check('ssh_alias:<unset>' in result.stdout, 'ordinary shell gained an ssh alias (kitty support was removed)')
 
     failed_glob = run(['/bin/zsh', '-lc', 'ls *.none'], home, env, ok=False)
     check('no matches found' in failed_glob.stderr,
