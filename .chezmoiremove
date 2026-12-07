@@ -1,5 +1,8 @@
 # Retired GitHub MCP registration helper; gh replaces the GitHub MCP servers.
 .local/bin/mcp-github-register
+# Retired PR-watch SessionStart hook: the automatic watch in every session was
+# stopped on 2026-10-28. Script 42 removes its settings.json entry.
+.local/bin/pr-watch-hook
 # Retired Multipass dev-box helper; Multipass is no longer used.
 .config/zsh/functions/herdr-devbox.zsh
 # Retired Expect browser checker and its 1.6 GB runtime: no real run since the

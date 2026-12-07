@@ -9,9 +9,10 @@
 #   cleanupPeriodDays  transcripts are chezmoi-usage's evidence for skills and
 #                      MCP servers; the 30-day default is shorter than its
 #                      60-day window.
-#   hooks.SessionStart one entry running ~/.local/bin/pr-watch-hook, which starts
-#                      the read-only PR watch loop in chosen work repos. Added
-#                      only when missing; other hooks are left alone.
+#   hooks.SessionStart the entry running ~/.local/bin/pr-watch-hook is removed
+#                      wherever an older run added it. The automatic PR watch
+#                      is retired: a watch in every session was noise. Other
+#                      hooks are left alone.
 #   hooks.PreToolUse   one Bash entry running ~/.local/bin/shell-guard-hook, which
 #                      refuses `sed -i` without a suffix argument, a
 #                      two-revision `git rev-parse --short`, and a full test
@@ -52,7 +53,7 @@ import pathlib
 OWNED = {"cleanupPeriodDays": 60}
 
 path = pathlib.Path(os.environ["CLAUDE_SETTINGS_DIR"]) / "settings.json"
-HOOK = str(pathlib.Path.home() / ".local" / "bin" / "pr-watch-hook")
+RETIRED_HOOK = str(pathlib.Path.home() / ".local" / "bin" / "pr-watch-hook")
 GUARD = str(pathlib.Path.home() / ".local" / "bin" / "shell-guard-hook")
 
 ALLOW = [
@@ -83,16 +84,18 @@ settings = json.loads(path.read_text()) if path.is_file() else {}
 allow = settings.setdefault("permissions", {}).setdefault("allow", [])
 allow_missing = [rule for rule in ALLOW if rule not in allow]
 allow.extend(allow_missing)
-session_start = settings.setdefault("hooks", {}).setdefault("SessionStart", [])
-hook_missing = not any(
-    h.get("command") == HOOK for entry in session_start for h in entry.get("hooks", [])
-)
-if hook_missing:
-    session_start.append({
-        "matcher": "startup|resume",
-        "hooks": [{"type": "command", "command": HOOK, "timeout": 10}],
-    })
-pre_tool_use = settings["hooks"].setdefault("PreToolUse", [])
+hooks = settings.setdefault("hooks", {})
+session_start = []
+for entry in hooks.get("SessionStart", []):
+    kept = [h for h in entry.get("hooks", []) if h.get("command") != RETIRED_HOOK]
+    if kept == entry.get("hooks", []):
+        session_start.append(entry)
+    elif kept:
+        session_start.append({**entry, "hooks": kept})
+hook_present = session_start != hooks.get("SessionStart", [])
+if hook_present:
+    hooks["SessionStart"] = session_start
+pre_tool_use = hooks.setdefault("PreToolUse", [])
 guard_missing = not any(
     h.get("command") == GUARD for entry in pre_tool_use for h in entry.get("hooks", [])
 )
@@ -101,7 +104,7 @@ if guard_missing:
         "matcher": "Bash",
         "hooks": [{"type": "command", "command": GUARD, "timeout": 5}],
     })
-if hook_missing or guard_missing or allow_missing or any(settings.get(k) != v for k, v in OWNED.items()):
+if hook_present or guard_missing or allow_missing or any(settings.get(k) != v for k, v in OWNED.items()):
     settings.update(OWNED)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.chezmoi-tmp")
@@ -111,7 +114,7 @@ if hook_missing or guard_missing or allow_missing or any(settings.get(k) != v fo
     os.replace(tmp, path)
 PY
 then
-  hn settings ok "cleanupPeriodDays=60, pr-watch-hook, shell-guard-hook, allowlist"
+  hn settings ok "cleanupPeriodDays=60, pr-watch-hook removed, shell-guard-hook, allowlist"
 else
   echo "claude settings: could not update $CLAUDE_SETTINGS_DIR/settings.json (invalid JSON?); left unchanged." >&2
   hn settings fail "could not merge owned keys into settings.json"

@@ -152,7 +152,11 @@ print('PASS: an alias credits its target command')
 script = (ROOT/'run_onchange_after_42-claude-settings.sh.tmpl').read_text()
 script = '\n'.join(l for l in script.splitlines() if '{{' not in l)
 settings = home/'.claude/settings.json'
-settings.write_text(json.dumps({'theme': 'dark', 'cleanupPeriodDays': 30}))
+other_hook = {'matcher': 'startup', 'hooks': [{'type': 'command', 'command': 'other-hook'}]}
+pr_watch = {'matcher': 'startup|resume', 'hooks': [
+    {'type': 'command', 'command': str(home/'.local/bin/pr-watch-hook'), 'timeout': 10}]}
+settings.write_text(json.dumps({'theme': 'dark', 'cleanupPeriodDays': 30,
+                                'hooks': {'SessionStart': [pr_watch, other_hook]}}))
 settings.chmod(0o600)
 for _ in range(2):
     subprocess.run(['sh', '-c', script], env=env | {'PATH': f'{Path(sys.executable).parent}:/usr/bin:/bin'},
@@ -161,5 +165,7 @@ merged = json.loads(settings.read_text())
 check(merged.get('theme') == 'dark' and merged.get('cleanupPeriodDays') == 60, settings.read_text())
 check(settings.stat().st_mode & 0o777 == 0o600, 'settings.json lost its mode')
 print('PASS: script 42 sets cleanupPeriodDays, keeps other keys and the file mode')
+check(merged['hooks']['SessionStart'] == [other_hook], f"SessionStart: {merged['hooks']['SessionStart']}")
+print('PASS: script 42 removes the retired pr-watch-hook entry and keeps other SessionStart hooks')
 
 shutil.rmtree(tmp)
