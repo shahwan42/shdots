@@ -133,3 +133,6 @@
 .claude-*/skills/qa-manual
 .claude/skills/review-model-setup
 .claude-*/skills/review-model-setup
+# Retired second personal Claude login (2026-12-08). ~/.claude-personal2 itself
+# is removed by hand after logging out.
+.local/bin/pclaude2
