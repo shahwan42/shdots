@@ -213,7 +213,7 @@ reached through the `gh` CLI, not an MCP server; databases through `psql`.
 Public GitHub for work is separately authenticated.
 
 Generic context7/citra/codebase-memory registrations are the only MCP servers
-shdots declares, and they are portable. ClearMoney QA skills stay personal. Generated
+shdots declares, and they are portable. Generated
 client configuration and trust records remain local; the source never copies them.
 
 ## AI tooling layout
@@ -235,7 +235,7 @@ their own `AGENTS.md`, `.agents/skills`, and MCP config.
   (`npx skills`, herdr, browser-harness) also write there. Caveman is retired;
   script 44 prunes what its old installer left behind.
 - **Claude adapter:** `dot_claude/skills/symlink_<name>` → `../../.agents/skills/<name>`.
-  Claude-only skills (`eod`, `qa-manual`) stay under `dot_claude/skills`.
+  Claude-only skills, if any, go under `dot_claude/skills`.
 - **Project skills win.** Claude lets a global skill beat a
   same-named project skill, so never deploy a global skill (or adapter) whose
   name a project under `~/Code` already uses. See `docs/ai/skills.md`.

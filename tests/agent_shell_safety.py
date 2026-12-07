@@ -27,7 +27,6 @@ def render(audit, home):
 kind = "mac"
 hostname = "agent-shell-test"
 role = "personal"
-eod = false
 auto_update = false
 secret_integrations = false
 git_signing = false

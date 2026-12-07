@@ -26,7 +26,7 @@ python3 tests/account_profiles.py
 On a native account, initialize configuration without `--apply`, review `chezmoi
 diff`, then `chezmoi apply --dry-run --verbose`. Applying remains a separate
 user-authorized step. New Mac profiles default `auto_update=false`; work profiles
-also default `secret_integrations=false`, `git_signing=false`, and `eod=false`.
+also default `secret_integrations=false` and `git_signing=false`.
 
 ## Ownership
 

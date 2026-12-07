@@ -34,5 +34,4 @@ keep cask:rectangle                         login item; Spotlight never records 
 keep ssh:github.com                         git remotes, not typed hosts
 
 # Command names that differ from the package name.
-exe  brew:sevenzip                          7zz 7z
 exe  mise:zoxide                            z zi j

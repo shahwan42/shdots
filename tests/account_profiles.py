@@ -34,7 +34,7 @@ def profile(label, username, role, kind='mac', extra=None):
     dest = audit / 'empty-home'
     dest.mkdir(exist_ok=True)
     data = dict(kind=kind, hostname='as-host' if kind == 'mac' else 'fdx-dev', role=role,
-                eod=False, auto_update=False, secret_integrations=(role == 'personal'), git_signing=False)
+                auto_update=False, secret_integrations=(role == 'personal'), git_signing=False)
     data.update(extra or {})
     config = audit / 'chezmoi.toml'
     config.write_text('[data]\n' + '\n'.join(f'{k} = {json.dumps(v)}' for k, v in data.items()) + '\n')
@@ -86,7 +86,6 @@ def profile(label, username, role, kind='mac', extra=None):
         (audit/'defaults-init.toml').write_text(defaults)
         defaults_json = json.loads(cz('execute-template', '--with-stdin', '{{ .chezmoi.stdin | fromToml | toJson }}', input=defaults).stdout)
         check(defaults_json['data']['auto_update'] is False, f'{label}: automatic updates default enabled')
-        check(defaults_json['data']['eod'] is False, f'{label}: EOD default enabled')
         if role == 'work':
             check(defaults_json['data']['secret_integrations'] is False, f'{label}: secret integrations default enabled')
             check(defaults_json['data']['git_signing'] is False, f'{label}: signing requires unprovisioned key')
@@ -159,7 +158,6 @@ def profile(label, username, role, kind='mac', extra=None):
         check('sail=' not in entries['.zshrc']['contents'], f'{label}: Docker alias is default')
         check(all('as-dev' not in e.get('contents', '') for n, e in entries.items() if n != '.config/git/allowed_signers'), f'{label}: old VM default/reference in native render')
         check('command herdr --remote' not in entries['.zshrc']['contents'], f'{label}: remote startup')
-        check('.claude/skills/eod/SKILL.md' not in entries, f'{label}: EOD default enabled')
         worktrunk = entries['.config/worktrunk/config.toml']['contents']
         check('~/Code/worktrees/{{ repo }}/{{ branch | sanitize_hash }}' in worktrunk, f'{label}: wrong worktree path')
         hooks = ['capital-deps', 'capital-slot', 'pay-deps', 'pay-slot']
@@ -218,7 +216,6 @@ def profile(label, username, role, kind='mac', extra=None):
         for needle in ['/Users/as', 'a.shahwan42@gmail.com', 'ahmed@shahwan.me', 'xwug424pq6bcit35v5abzpt5vm', 'jypxoxjttljurjhg3f72bvlx6e', 'postgresql://tutoring', 'OP_SERVICE_ACCOUNT_TOKEN']:
             check(needle not in all_text, f'{label}: personal leakage: {needle}')
         check('.config/zsh/secrets.zsh' not in entries, f'{label}: unprovisioned secret consumer')
-        check('.claude/skills/qa-manual/SKILL.md' not in entries, f'{label}: personal project skill')
         check('.ssh/authorized_keys' not in entries, f'{label}: legacy host access grant')
         check('export GH_HOST=github.foodics.com' in entries['.zshenv']['contents'], f'{label}: Enterprise CLI default missing')
         check('brew bundle' not in entries['25-brew-bundle.sh']['contents'], f'{label}: Homebrew mutation')
@@ -226,7 +223,6 @@ def profile(label, username, role, kind='mac', extra=None):
     if kind == 'mac' and role == 'personal':
         for needle in ['i4fkk5sxnoihinvcnv2evqg7be', 'cuhmbyox773pricvf6xmm5nfba', 'vxwnzlffnicehkjjd5jjmg63xe']:
             check(needle not in all_text, f'{label}: work token consumer')
-        check('.claude/skills/qa-manual/SKILL.md' in entries, f'{label}: personal QA missing')
     if kind == 'mac' and role == 'combined':
         work_git = entries['.config/git/work.gitconfig']['contents']
         check('email = a.shahwan@foodics.com' in work_git and 'name = A. S. Foodics' in work_git, f'{label}: work identity missing')
@@ -301,9 +297,6 @@ for override in [{'role':'personal','chezmoi':{'username':'foodics'}}, {'role':'
 # Role-scoped opt-in work consumers never gain personal references.
 result = work('--override-data',json.dumps({'secret_integrations':True}), 'execute-template','--file',str(ROOT/'dot_config/zsh/secrets.zsh.tmpl'))
 check('xwug424' not in result.stdout and 'jypxox' not in result.stdout and 'cuhmbyox' in result.stdout, 'opt-in token boundary failed')
-# The opt-in EOD consumer must find new work commits as well as historical ones.
-result = work('--override-data', json.dumps({'eod':True}), 'execute-template', '--file', str(ROOT/'dot_claude/skills/eod/SKILL.md.tmpl'))
-check('A. S. Foodics' in result.stdout and 'A[.] S[.] Foodics' in result.stdout and 'A. S. Shahwan' not in result.stdout, 'EOD work identity mismatch')
 # The tool-presence trigger flips when a tool lands in a fixed directory, so a
 # skipped run script reruns; it never consults PATH.
 probe = ARTIFACTS/'tools-present-home'

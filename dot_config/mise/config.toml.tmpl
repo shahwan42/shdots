@@ -21,7 +21,6 @@ pnpm = "12.3.4"
 yarn = "4.18.0"
 herdr = "0.9.0"
 eza = "0.23.5"
-bat = "0.26.1"
 fd = "10.5.0"
 ripgrep = "15.2.0"
 fzf = "0.74.3"
@@ -30,8 +29,6 @@ starship = "1.26.0"
 jq = "1.8.2"
 yq = "4.54.1"
 ast-grep = "0.51.0"
-hyperfine = "2.0.0"
-lazygit = "0.64.1"
 worktrunk = "0.80.0"
 neovim = "0.12.5"
 "aqua:dandavison/delta" = "0.19.2"
@@ -40,7 +37,6 @@ uv = "0.12.10"
 # gitleaks everywhere: the pre-commit hook is wired on every machine class and
 # fails closed without it (darwin/linux arm64+amd64 prebuilts all exist).
 gitleaks = "8.30.1"
-yazi = "26.9.1"
 python = "3.14.7"
 # mermaid-cli everywhere: the diagram-validation rule applies to every machine
 # an agent runs on, not just the Mac. Re-reviewed 2026-08-29 — mise's npm trust
@@ -65,23 +61,13 @@ python = "3.14.7"
 # Below mise's 1000-weekly-downloads trust threshold (562 on 2026-10-30); approved
 # at this exact version only, which agents were already running through npx.
 "npm:@sylphx/citra" = { version = "8.5.5", allow_low_downloads = true }
-# Reclassified out of the work-only block 2026-08-29: nothing about these is
-# work-specific — they were simply installed on the work Mac first.
-direnv = "2.37.1"
 hunk = "0.21.1"
-# Promoted out of the work-only block 2026-08-31: a database TUI is useful on
-# every machine class, not just work.
-"github:jorgerojas26/lazysql" = "0.5.6"
 {{ if ne .kind "mac" }}btop = "1.4.7"  # aqua prebuilt is linux-only; Mac gets btop from Homebrew
 {{ end -}}
 # General build, media and inspection utilities belong to both accounts.
 actionlint = "1.7.12"
 # Agents lint shell scripts with it; actionlint also uses it for `run:` steps.
 "aqua:koalaman/shellcheck" = "0.11.0"
-cmake = "4.4.3"
-{{ if eq .kind "mac" }}"aqua:linebender/resvg" = "0.48.1"  # no linux/arm64 prebuilt
-{{ end -}}
-"github:yt-dlp/yt-dlp" = "2026.08.19"
 "pipx:commitizen" = "4.18.0"
 "pipx:Pygments" = "2.21.0"
 {{ if includeTemplate "has-work" . }}
@@ -90,7 +76,6 @@ cmake = "4.4.3"
 # Eternal Terminal the connection keep-alive, and Node (above) the JS runtime.
 awscli = "2.36.34"
 "aqua:kovetskiy/mark" = "16.12.1"
-"aqua:SonarSource/sonar-scanner-cli" = "8.1.0.6389"
 "github:ankitpokhrel/jira-cli" = { version = "1.7.0", exe = "jira" }
 # Optional SQL terminal interface; connections/authentication stay account-local.
 "pipx:harlequin" = "2.13.0"

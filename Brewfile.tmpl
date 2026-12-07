@@ -6,19 +6,13 @@
 # via their curl bootstrappers (see README), not here.
 
 # --- behavior-sensitive natives (shared across Macs) ---
-brew "difftastic"       # syntax-aware diffs
 brew "semgrep"          # static analysis for security review
-brew "coreutils"        # GNU coreutils; mise only offers the Rust uutils rewrite
-brew "MisterTea/et/et"  # Eternal Terminal: reconnect-surviving remote shell (client+server)
 brew "ffmpeg"           # heavy codec/delegate chain — leave to the OS pkg mgr
 brew "git"
 brew "gnupg"
 brew "lsof"
 brew "pinentry-mac"
-brew "qemu"
-brew "sevenzip"
 brew "tree"
-brew "wget"
 
 # --- GUI apps / casks (shared across Macs) ---
 # Google Chrome (browser-harness drives it over CDP) is installed by hand, not
@@ -32,4 +26,3 @@ cask "ghostty"
 cask "rectangle"
 brew "tailscale"        # CLI/daemon formula — both Macs run tailscaled from it; the GUI app is not used
 cask "visual-studio-code"
-cask "vlc"

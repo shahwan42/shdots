@@ -34,10 +34,6 @@ tests
 .config/herdr/plugins/github
 .config/herdr/plugins/config/*/update-check-state.json
 .config/herdr/plugins/config/*/*.log
-# herdr-lazygit writes these from keys.conf / pane state; only a user-authored
-# lazygit-user.yml or keys.conf under this dir would be worth tracking.
-.config/herdr/plugins/config/herdr-lazygit/generated.yml
-.config/herdr/plugins/config/herdr-lazygit/layout-*.yml
 .local/state/herdr
 # herdr-automatic-rename's opt-out records and mkdir lock. Fixed path, not
 # $HERDR_PLUGIN_STATE_DIR, because its zsh hooks run outside herdr and must
@@ -82,12 +78,6 @@ Library
 .ssh/config.d/work/github
 {{ end -}}
 
-{{ if not (and (includeTemplate "has-work" .) (dig "eod" false .)) -}}
-# The eod skill belongs to work accounts and is opt-in (the `eod`
-# prompt in .chezmoi.toml.tmpl); new accounts default to absent.
-.claude/skills/eod
-{{ end -}}
-
 {{ if not (stat (joinPath .chezmoi.homeDir ".agents/skills/browser-harness/SKILL.md")) -}}
 # The Claude browser-harness adapter links to the skill the browser-harness
 # install writes to ~/.agents/skills. Where that install has not written it
@@ -129,11 +119,6 @@ Library/LaunchAgents/com.shahwan42.chezmoi-update.plist
 {{ if ne .kind "mac" -}}
 .local/bin/macos-user-defaults
 .config/karabiner/assets/complex_modifications/native-account-baseline.json
-{{ end -}}
-
-{{ if not (includeTemplate "has-personal" .) -}}
-# ClearMoney is a personal project, not a portable work skill.
-.claude/skills/qa-manual
 {{ end -}}
 
 {{ if ne .kind "mac" -}}

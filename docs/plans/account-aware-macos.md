@@ -24,9 +24,9 @@ fail rendering.
 
 `has-personal` / `has-work` are the common gates. Shared shell ergonomics, CLI,
 terminals, portable agent skills, Worktrunk and editor configuration go to both
-accounts. Personal Gmail/Calendar, personal GitHub PATs and ClearMoney QA stay
+accounts. Personal Gmail/Calendar and personal GitHub PATs stay
 personal. GitHub and databases are reached through `gh` and `psql`, not MCP servers. Work tool declarations
-include AWS/Jira/Sonar tooling and Harlequin; EOD is work-only and opt-in.
+include AWS/Jira tooling and Harlequin.
 No work package-registry credentials, AWS profile/login or repositories are copied.
 
 The work shell defaults `GH_HOST=github.foodics.com`; public GitHub is an

@@ -12,10 +12,6 @@
 {{-   $role = promptChoiceOnce . "role" "Account role" (list "personal" "work") -}}
 {{- end -}}
 {{- $hostname := promptStringOnce . "hostname" "Machine hostname" (output "hostname" "-s" | trim) -}}
-{{- $eod := false -}}
-{{- if has $role (list "work" "combined") -}}
-{{-   $eod = promptBoolOnce . "eod" "Install eod skill" false -}}
-{{- end -}}
 {{- $signingDefault := false -}}
 {{- if and (has $role (list "personal" "combined")) (stat (joinPath .chezmoi.homeDir ".ssh/id_ed25519.pub")) -}}
 {{-   $signingDefault = true -}}
@@ -28,7 +24,6 @@ kind = {{ $kind | quote }}
 hostname = {{ $hostname | quote }}
 username = {{ $username | quote }}
 role = {{ $role | quote }}
-eod = {{ $eod }}
 # Native onboarding is manual. Enable updates only after account-local review.
 auto_update = {{ dig "auto_update" false . }}
 # Existing personal consumers remain available; work auth is provisioned later.
