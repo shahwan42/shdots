@@ -156,7 +156,7 @@ def profile(label, username, role, kind='mac', extra=None):
         )
         check(not any('/tasks/' in name or name.endswith(('.timer', '.service')) for name in entries), f'{label}: scheduled task deployed')
         check('sail=' not in entries['.zshrc']['contents'], f'{label}: Docker alias is default')
-        check(all('as-dev' not in e.get('contents', '') for n, e in entries.items() if n != '.config/git/allowed_signers'), f'{label}: old VM default/reference in native render')
+        check(all('as-dev' not in e.get('contents', '') and 'fdx-dev' not in e.get('contents', '') for e in entries.values()), f'{label}: old VM default/reference in native render')
         check('command herdr --remote' not in entries['.zshrc']['contents'], f'{label}: remote startup')
         worktrunk = entries['.config/worktrunk/config.toml']['contents']
         check('~/Code/worktrees/{{ repo }}/{{ branch | sanitize_hash }}' in worktrunk, f'{label}: wrong worktree path')
