@@ -4,8 +4,10 @@
 #
 # Workstations only. Dev boxes are disposable and rotate their keys on every
 # rebuild, so they are deliberately not recorded here and never trusted by a Mac.
-# Only fdx_host is consumed (as-host's authorized_keys); as_host is for reference.
+# Only fdx_host is consumed (as-host's authorized_keys); as_host and zb14 (the Omarchy
+# laptop, also trusted in allowed_signers) are for reference.
 # Refresh a value after rotating a key: ssh <machine> 'cat ~/.ssh/<key>.pub'
 fleet:
   as_host: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEhQp/z4IWR3QErs/LUlgiAvb2SFiZbn+MhC3xKpGuNR"
   fdx_host: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKdvXIPdFlQHPsGTNhiZH8PfKIyOG71d6HLv+F+4FmLE"
+  zb14: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGlBxU6wGtqO3pkfEsByeyoKXVN+KiJkAjRdimyz+7AP"

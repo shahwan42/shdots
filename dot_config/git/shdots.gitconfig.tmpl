@@ -1,0 +1,19 @@
+{{- $workOnly := and (includeTemplate "has-work" .) (not (includeTemplate "has-personal" .)) -}}
+# Rendered by shdots on Omarchy machines and included from Omarchy's own
+# ~/.config/git/config (run_onchange_after_12-omarchy-git-include). Omarchy's
+# file keeps its defaults (pull.rebase, rerere, aliases); this adds only the
+# identity, commit signing and global excludes shared with the Macs.
+[user]
+{{ if $workOnly }}	email = a.shahwan@foodics.com
+{{ else }}	email = a.shahwan42@gmail.com
+{{ end }}	name = {{ if $workOnly }}A. S. Foodics{{ else }}Ahmed Shahwan{{ end }}
+{{ if includeTemplate "has-git-signing" . }}	signingkey = {{ .chezmoi.homeDir }}/.ssh/{{ template "git-signing-key" . }}.pub
+{{ end -}}
+[core]
+	excludesfile = {{ .chezmoi.homeDir }}/.gitignore_global
+[commit]
+	gpgsign = {{ if includeTemplate "has-git-signing" . }}true{{ else }}false{{ end }}
+[gpg]
+	format = ssh
+[gpg "ssh"]
+	allowedSignersFile = {{ .chezmoi.homeDir }}/.config/git/allowed_signers

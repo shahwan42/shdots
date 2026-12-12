@@ -85,6 +85,10 @@ allow = settings.setdefault("permissions", {}).setdefault("allow", [])
 allow_missing = [rule for rule in ALLOW if rule not in allow]
 allow.extend(allow_missing)
 hooks = settings.setdefault("hooks", {})
+{{- if eq .kind "omarchy" }}
+# Omarchy: add only. The user's own hooks and settings are never removed or changed.
+hook_present = False
+{{- else }}
 session_start = []
 for entry in hooks.get("SessionStart", []):
     kept = [h for h in entry.get("hooks", []) if h.get("command") != RETIRED_HOOK]
@@ -95,6 +99,7 @@ for entry in hooks.get("SessionStart", []):
 hook_present = session_start != hooks.get("SessionStart", [])
 if hook_present:
     hooks["SessionStart"] = session_start
+{{- end }}
 pre_tool_use = hooks.setdefault("PreToolUse", [])
 guard_missing = not any(
     h.get("command") == GUARD for entry in pre_tool_use for h in entry.get("hooks", [])
@@ -104,8 +109,16 @@ if guard_missing:
         "matcher": "Bash",
         "hooks": [{"type": "command", "command": GUARD, "timeout": 5}],
     })
+{{- if eq .kind "omarchy" }}
+owned_missing = {k: v for k, v in OWNED.items() if k not in settings}
+if guard_missing or allow_missing or owned_missing:
+    settings.update(owned_missing)
+    added = list(owned_missing) + (["shell-guard-hook"] if guard_missing else []) + allow_missing
+    print(f"claude settings: added to {path}: {', '.join(added)}")
+{{- else }}
 if hook_present or guard_missing or allow_missing or any(settings.get(k) != v for k, v in OWNED.items()):
     settings.update(OWNED)
+{{- end }}
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".json.chezmoi-tmp")
     tmp.write_text(json.dumps(settings, indent=2) + "\n")

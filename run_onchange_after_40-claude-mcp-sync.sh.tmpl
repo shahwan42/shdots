@@ -36,7 +36,17 @@ ACCOUNT_LABEL=""
 
 add() {
   name="$1"; shift
+{{- if eq .kind "omarchy" }}
+  # Omarchy: add only. A server the user already registered under this name,
+  # in any scope, is left exactly as it is.
+  if "$CLAUDE" mcp get "$name" >/dev/null 2>&1; then
+    echo "mcp: $name already registered$ACCOUNT_LABEL; left as is"
+    hn "$name$ACCOUNT_SUFFIX" ok "already registered; left as is"
+    return 0
+  fi
+{{- else }}
   "$CLAUDE" mcp remove "$name" --scope user >/dev/null 2>&1
+{{- end }}
   if "$CLAUDE" mcp add "$name" --scope user "$@" >/dev/null 2>&1; then
     echo "mcp: $name registered$ACCOUNT_LABEL"
     hn "$name$ACCOUNT_SUFFIX" ok "claude mcp add succeeded"
@@ -63,16 +73,17 @@ fi
 CITRA_BIN="$HOME/.local/share/mise/shims/citra"
 
 sync_account() {
-{{- if not (includeTemplate "has-personal" .) }}
+{{- if and (ne .kind "omarchy") (not (includeTemplate "has-personal" .)) }}
   "$CLAUDE" mcp remove gmail --scope user >/dev/null 2>&1 || :
   "$CLAUDE" mcp remove google-calendar --scope user >/dev/null 2>&1 || :
 {{- end }}
-
+{{ if ne .kind "omarchy" }}
   # Remove MCP servers retired from the shared declaration. GitHub goes through
   # the gh CLI and databases through psql instead.
   for _retired in shadcn-ui playwright github github-enterprise postgres; do
     "$CLAUDE" mcp remove "$_retired" --scope user >/dev/null 2>&1 || :
   done
+{{- end }}
 
   # --- shared everywhere (mac + vm, personal + work) ---
   # Hosted streamable-HTTP endpoint (no key needed): no local process per session.

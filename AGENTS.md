@@ -24,12 +24,13 @@ dotfiles work from here, not from a bare `~`.
 2. Prefer `chezmoi edit <target>` or edit the matching file under
    `~/.local/share/chezmoi`. Do not directly edit a rendered target as the
    primary workflow.
-3. Keep machine and account identity separate: `kind=mac`, `hostname`,
+3. Keep machine and account identity separate: `kind=mac|omarchy`, `hostname`,
    `username`, and `role=personal|work|combined`. Use `has-personal` /
    `has-work` for role gates; `combined` (one Mac account holding both) makes
    both true, so never treat them as mutually exclusive — gate the work-only
-   case as `has-work` and not `has-personal`. Macs are the only machine kind today;
-   Omarchy and VPS kinds will be added fresh. Before changing account roles,
+   case as `has-work` and not `has-personal`. `omarchy` machines take a
+   small layer only (see "Omarchy machines"); a VPS kind will be added fresh.
+   Before changing account roles,
    secrets, onboarding or scheduling, read `docs/plans/account-aware-macos.md`.
 4. If a rendered target was changed outside chezmoi, inspect it with
    `chezmoi diff` and reconcile it with `chezmoi merge <target>`. Use
@@ -42,8 +43,8 @@ dotfiles work from here, not from a bare `~`.
 
 ## Externals (not chezmoi source)
 
-Some targets are pulled straight from git by `.chezmoiexternal.toml`, not
-rendered from this repo. Do **not** `chezmoi edit`, `chezmoi add`, or `chezmoi
+Some targets are pulled straight from git by `.chezmoiexternal.toml.tmpl`
+(Macs only), not rendered from this repo. Do **not** `chezmoi edit`, `chezmoi add`, or `chezmoi
 re-add` them, and do not expect them under `~/.local/share/chezmoi`:
 
 - **`~/.config/nvim`** — the Neovim config lives in its own repo,
@@ -121,16 +122,46 @@ review, and apply as above; do not use `chezmoi re-add` on this template.
   lockfile is project-local and has zero global impact.
 - Do **not** use `mise use -g` or `~/.config/mise/conf.d/`; they change the
   global toolchain outside the managed template and show up as drift. If the
-  experiment graduates, promote it with the workflow above.
+  experiment graduates, promote it with the workflow above. (Omarchy machines
+  are the exception: there shdots owns only `conf.d/shdots.toml`, and the
+  user's `config.toml` is Omarchy's and the user's.)
 
 ## Fleet
 
-The fleet is Macs: as-host and fdx-host, a migrated copy of as-host. The old
-Linux VM support (`kind=vm`, age-encrypted files, rtk) was removed on
-2026-12-08. Omarchy machines and Ubuntu VPS boxes are planned and will get
-their own minimal kind; the systemd auto-update units and the
-`ne .kind "mac"` gates stay dormant for them. Leave Tailscale identity
-unchanged unless explicitly requested.
+The fleet is Macs (as-host and fdx-host, a migrated copy of as-host) and one
+Omarchy laptop, zb14 (`kind=omarchy`). The old Linux VM support (`kind=vm`,
+age-encrypted files, rtk) was removed on 2026-12-08. Ubuntu VPS boxes are
+planned and will get their own minimal kind; the systemd auto-update units
+stay dormant until then. Leave Tailscale identity unchanged unless explicitly
+requested.
+
+### Omarchy machines
+
+Omarchy owns the machine: Bash (not zsh), pacman for tools, its Neovim, its
+herdr config, the user's mise `config.toml`, and its git defaults in
+`~/.config/git/config`. shdots adds a small agent-and-identity layer, pinned
+exactly by `tests/omarchy_profile.py`:
+
+- the shared instructions as a marked block inside `~/.agents/AGENTS.md`
+  (`dot_agents/modify_AGENTS.md`; Omarchy links `~/.claude/CLAUDE.md` to that
+  file, and everything outside the markers stays the user's);
+- the portable skills and their Claude adapters, Claude settings keys and MCP
+  servers (scripts 40, 42), the Worktrunk config and its plugin (script 50);
+- git identity and signing in `~/.config/git/shdots.gitconfig`, included once
+  from Omarchy's file (script 12); the SSH skeleton, with servers in local-only
+  `~/.ssh/config.d/personal/shahwan`;
+- `~/.config/mise/conf.d/shdots.toml` for tools with no Arch package, and a
+  package check (script 26) that prints `omarchy pkg add ...` but never runs sudo.
+
+Never manage an Omarchy-owned file whole. A new shdots target reaches Omarchy
+only once it is added to the test's expected set; otherwise ignore it in the
+`omarchy` block of `.chezmoiignore.tmpl`. `.chezmoiremove` and the externals
+are Mac-only. The generated Omarchy config sets `lessInteractive = true`, so
+chezmoi asks before overwriting a file it did not write or one edited since;
+run scripts never ask, so on Omarchy scripts 40 and 42 only add (no MCP server
+removed or replaced, no user setting or hook changed). Onboarding still starts
+with a backup and `chezmoi managed`.
+Updates there are manual (`chezmoi update`).
 
 ## Fleet health
 

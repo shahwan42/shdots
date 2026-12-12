@@ -1,7 +1,7 @@
-{{ template "output-preferences.md" . }}
-{{ template "mermaid-validation.md" . }}
-{{ template "codebase-memory.md" . }}
-{{ template "worktrees.md" . }}
+{{ includeTemplate "output-preferences.md" . }}
+{{ includeTemplate "mermaid-validation.md" . }}
+{{ includeTemplate "codebase-memory.md" . }}
+{{ includeTemplate "worktrees.md" . }}
 
 ## Version overlap and rollback
 
@@ -16,6 +16,7 @@ Read `~/.agents/skills/agent-continuity/references/discovery.md` when a question
 code, text, chat history, and external tools; when a tool signature is unknown; or
 when a result is empty, paginated, or truncated.
 
+{{ if eq .kind "mac" -}}
 ## Authentication diagnostics
 
 For MCP authentication questions, use `ai-tools-doctor` inventory and its structured report; see
@@ -26,6 +27,7 @@ caches, cookies, environment dumps, resolved configuration exports, credential-b
 arguments, raw logs, response bodies, or tracebacks. Keep the stage, reason code, outcome,
 numeric codes, counts, timings, and a value-free reproduction step.
 
+{{ end -}}
 {{ if eq .kind "mac" -}}
 ## Native-only Mac (no Docker)
 
@@ -36,4 +38,4 @@ equivalent: `vendor/bin/pint`, `php artisan`, `composer`, `npm`, using Homebrew 
 for databases. Never suggest installing Docker or OrbStack.
 
 {{ end -}}
-{{ template "agent-shell.md" . }}
+{{ includeTemplate "agent-shell.md" . }}

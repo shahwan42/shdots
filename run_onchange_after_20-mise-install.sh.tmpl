@@ -2,7 +2,7 @@
 # Re-run whenever the managed mise config changes, so the toolchain is
 # self-provisioning. The hash is of the rendered config, so a role or kind
 # change that adds tools (e.g. personal -> combined) reruns it too.
-# mise config hash: {{ includeTemplate "dot_config/mise/config.toml.tmpl" . | sha256sum }}
+# mise config hash: {{ if eq .kind "omarchy" }}{{ include "dot_config/mise/conf.d/shdots.toml" | sha256sum }}{{ else }}{{ includeTemplate "dot_config/mise/config.toml.tmpl" . | sha256sum }}{{ end }}
 # tools present at render (reruns once a missing one appears): {{ includeTemplate "tools-present" (dict "home" .chezmoi.homeDir "tools" (list "mise")) }}
 #
 # Non-fatal on purpose: github:/ubi: backends need a token to avoid the 60/hr

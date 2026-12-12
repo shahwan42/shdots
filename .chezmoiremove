@@ -1,3 +1,6 @@
+{{- /* Every retirement below happened on Macs; a new machine kind starts
+       clean and must never delete anything on its first apply. */ -}}
+{{ if eq .kind "mac" -}}
 # Retired GitHub MCP registration helper; gh replaces the GitHub MCP servers.
 .local/bin/mcp-github-register
 # Retired PR-watch SessionStart hook: the automatic watch in every session was
@@ -136,3 +139,4 @@
 # Retired second personal Claude login (2026-12-08). ~/.claude-personal2 itself
 # is removed by hand after logging out.
 .local/bin/pclaude2
+{{ end -}}

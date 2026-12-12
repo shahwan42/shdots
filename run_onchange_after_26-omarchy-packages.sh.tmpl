@@ -1,0 +1,19 @@
+#!/bin/sh
+{{ if eq .kind "omarchy" -}}
+{{- $packages := list "chezmoi" "ast-grep" "go-yq" "mermaid-cli" "gitleaks" "shellcheck" -}}
+# Agent tools the shared instructions rely on, as Arch packages (Omarchy's way:
+# tools are pacman packages, mise holds runtimes). Installing needs sudo, which
+# an apply must never ask for, so this only reports what is missing and prints
+# the one command to run. Reruns when the list changes.
+# packages: {{ join " " $packages }}
+set -u
+missing=""
+for pkg in {{ join " " $packages }}; do
+  pacman -Q "$pkg" >/dev/null 2>&1 || missing="$missing $pkg"
+done
+if [ -n "$missing" ]; then
+  echo "omarchy packages missing:$missing"
+  echo "  install with: omarchy pkg add$missing"
+fi
+exit 0
+{{ end -}}

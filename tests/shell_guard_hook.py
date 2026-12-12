@@ -100,6 +100,20 @@ assert run('cd ~/Code/worktrees/capital-api/x && git push', cwd='/Users/x/Code/c
 # A package script is judged the same way: only where it runs the whole suite.
 assert run('pnpm test', cwd='/Users/x/Code/side-hustle/fms/repos/farm_management_system').returncode == 2
 assert run('pnpm test', cwd='/Users/x/Code/foodics/capital/capital-console').returncode == 0
+# GNU sed (Linux, e.g. Omarchy) edits in place with no suffix argument, so the
+# BSD rule must not fire there; the other rules still do.
+def run_linux(command):
+    event = {'tool_name': 'Bash', 'tool_input': {'command': command}, 'cwd': '/tmp'}
+    shim = ("import runpy, sys; sys.platform = 'linux'; sys.argv = [sys.argv[1]]; "
+            "runpy.run_path(sys.argv[0], run_name='__main__')")
+    return subprocess.run(['python3', '-c', shim, str(HOOK)], input=json.dumps(event),
+                          text=True, capture_output=True)
+
+
+assert run_linux("sed -i 's/a/b/' file").returncode == 0
+assert run_linux("cd x && sed -i -e 's/a/b/' file").returncode == 0
+assert run_linux("git rev-parse --short origin/main HEAD").returncode == 2
+assert run_linux("php artisan test --parallel --compact").returncode == 2
 bad = subprocess.run(['python3', str(HOOK)], input='not json', text=True, capture_output=True)
 assert bad.returncode == 0
 print('shell guard hook ok')

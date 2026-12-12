@@ -1,4 +1,4 @@
-{{- $kind := promptChoiceOnce . "kind" "Machine kind" (list "mac") -}}
+{{- $kind := promptChoiceOnce . "kind" "Machine kind" (list "mac" "omarchy") -}}
 {{- $username := .chezmoi.username -}}
 {{- $role := "" -}}
 {{- if and (eq $kind "mac") (eq $username "as") -}}
@@ -17,6 +17,11 @@
 {{-   $signingDefault = true -}}
 {{- end -}}
 umask = 0o022
+{{- if eq $kind "omarchy" }}
+# Omarchy machines hold the user's own edits: ask before overwriting a file
+# chezmoi did not write, or one changed since it last wrote it.
+lessInteractive = true
+{{- end }}
 
 [data]
 kind = {{ $kind | quote }}
@@ -27,7 +32,8 @@ role = {{ $role | quote }}
 # Native onboarding is manual. Enable updates only after account-local review.
 auto_update = {{ dig "auto_update" false . }}
 # Existing personal consumers remain available; work auth is provisioned later.
-secret_integrations = {{ dig "secret_integrations" (eq $role "personal") . }}
+# Omarchy shells are Bash and never load secrets.zsh, so nothing consumes it there.
+secret_integrations = {{ dig "secret_integrations" (and (eq $role "personal") (eq $kind "mac")) . }}
 # Public key presence preserves existing personal signing; a new account can
 # commit before keys are created. Enabling signing later is an explicit step.
 git_signing = {{ dig "git_signing" $signingDefault . }}

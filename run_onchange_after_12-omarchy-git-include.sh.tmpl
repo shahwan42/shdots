@@ -1,0 +1,15 @@
+#!/bin/sh
+{{ if eq .kind "omarchy" -}}
+# Omarchy owns ~/.config/git/config (copied from /etc/skel at install, and the
+# file `omarchy setup git` writes to). shdots never replaces it: this adds one
+# [include] of the shdots-rendered shdots.gitconfig, once, and leaves the rest.
+# Ignored on Macs (.chezmoiignore.tmpl), where shdots renders ~/.gitconfig.
+set -eu
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/git/config"
+mkdir -p "$(dirname "$CFG")"
+if git config --file "$CFG" --get-all include.path 2>/dev/null | grep -qx 'shdots.gitconfig'; then
+  exit 0
+fi
+git config --file "$CFG" --add include.path shdots.gitconfig
+echo "git: $CFG now includes shdots.gitconfig"
+{{ end -}}

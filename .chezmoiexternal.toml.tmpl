@@ -1,3 +1,6 @@
+{{- /* Every external here is Mac-only: Omarchy ships its own Neovim (theme
+       hot-reload is wired into it) and its shell is Bash, not zsh. */ -}}
+{{ if eq .kind "mac" -}}
 # Content pulled straight from git as chezmoi externals — identical on every machine,
 # no Homebrew/apt.
 
@@ -39,3 +42,4 @@
     exact = true
     stripComponents = 1
     checksum.sha256 = "5aa68be2999a7be2eb56de8e4acff8f3bba4a66b9acbb233752536857408fb2e"
+{{ end -}}

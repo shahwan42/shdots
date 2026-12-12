@@ -46,6 +46,50 @@ tests
 .config/herdr/machines
 .config/herdr/machines.*
 
+{{ if eq .kind "omarchy" -}}
+# Omarchy machines: Omarchy owns the shell (Bash), packages (pacman), Neovim,
+# herdr, the mise user config and git defaults. shdots manages only the small
+# agent-and-identity layer; tests/omarchy_profile.py pins the exact set, so a
+# new top-level file here must be added to that list or ignored below.
+.zshrc
+.zshenv
+.zprofile
+.config/zsh
+.local/share/zsh
+.config/nvim
+.config/herdr
+.config/mise/config.toml
+.config/karabiner
+.config/shdots
+.config/systemd
+.config/git/github-web-flow.gpg.asc
+.gitconfig
+.claude/CLAUDE.md
+.claude/.mcp.json
+.claude/statusline.sh
+.local/bin/ai-tools-doctor
+.local/bin/chezmoi-autoupdate
+.local/bin/chezmoi-usage
+.local/bin/chromium
+.local/bin/claude-personal-desktop
+.local/bin/claude-personal-relaunch
+.local/bin/pclaude
+.local/share/ai-tools-doctor
+25-brew-bundle.sh
+30-schedule-autoupdate.sh
+31-claude-personal-relaunch.sh
+44-caveman-prune.sh
+45-herdr-plugins.sh
+{{ else -}}
+# Omarchy-only targets: the shared-instructions block, the git include and its
+# installer, the mise drop-in and the package check.
+.agents/AGENTS.md
+.config/git/shdots.gitconfig
+.config/mise/conf.d
+12-omarchy-git-include.sh
+26-omarchy-packages.sh
+{{ end -}}
+
 {{ if ne .kind "mac" -}}
 # macOS-only configuration.
 Brewfile

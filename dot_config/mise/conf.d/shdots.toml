@@ -1,0 +1,8 @@
+# Omarchy machines only (.chezmoiignore.tmpl). Omarchy installs tools as pacman
+# packages and keeps ~/.config/mise/config.toml for the user's runtimes, so
+# shdots adds just this drop-in, for tools with no Arch package. Macs keep the
+# single managed config.toml and never use conf.d.
+
+[tools]
+# citra MCP server, registered by binary in script 40; same pin as the Macs.
+"npm:@sylphx/citra" = { version = "8.5.5", allow_low_downloads = true }

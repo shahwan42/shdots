@@ -8,7 +8,7 @@ macOS development runs natively on `as-host` in two isolated accounts.
 | as-host | as | personal | Ahmed Shahwan / a.shahwan42@gmail.com |
 | as-host | foodics | work | A. S. Foodics / a.shahwan@foodics.com |
 
-`kind=mac` selects platform behavior (the only kind today); `hostname` names the physical machine;
+`kind=mac|omarchy` selects platform behavior (Omarchy machines take a small, test-pinned layer; see AGENTS.md); `hostname` names the physical machine;
 `username` and `role` select account behavior. `has-personal` and `has-work`
 resolve one role, including older Mac configs with an empty role. Mismatched
 account data fails closed. See [native onboarding and boundaries](docs/plans/account-aware-macos.md).

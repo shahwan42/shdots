@@ -72,6 +72,10 @@ def repositories(where):
 
 
 def sed_problem(command):
+    # GNU sed (Linux, e.g. Omarchy) takes `sed -i 's/a/b/' file`; only BSD sed
+    # reads the next word as a backup suffix.
+    if sys.platform != "darwin":
+        return None
     for words in segments(command):
         if not words or words[0] != "sed":
             continue
