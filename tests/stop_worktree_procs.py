@@ -64,18 +64,29 @@ try:
     # loses it); it owns an MCP-like child and a shell tool call
     inner = '%s -c "import time; time.sleep(600)" & sh -c "sleep 600; true" & wait' % PY
     agent = spawn(['bash', '-c', 'exec -a claude bash -c "$0"', inner], wt, start_new_session=True)
+    # an agent launched by an agent (Claude Code's daemon does this): the inner one's shell
+    # tool call is still stopped
+    nested = spawn(['bash', '-c', 'exec -a claude bash -c "$0"',
+                    'bash -c \'exec -a claude bash -c "$0"\' "$LEAF" & wait'],
+                   wt, start_new_session=True, env={**os.environ, 'LEAF': 'sh -c "sleep 600; true" & wait; sleep 600; true'})
     # on a terminal (script gives sleep a pty): never stopped
-    term = spawn(['script', '-q', '/dev/null', 'sleep', '600'], wt, start_new_session=True)
+    # BSD script takes the command as arguments; util-linux script takes it in -c
+    pty = (['script', '-q', '/dev/null', 'sleep', '600'] if sys.platform == 'darwin'
+           else ['script', '-q', '-c', 'exec sleep 600', '/dev/null'])
+    term = spawn(pty, wt, start_new_session=True)
     # not in the worktree: never touched
     control = spawn(['sleep', '600'], outside, start_new_session=True)
     deadline = time.time() + 10
     while time.time() < deadline and not (child_of(server.pid) and len(child_of(agent.pid)) == 2
-                                         and child_of(term.pid)):
+                                         and child_of(term.pid)
+                                         and any(child_of(p) for p in child_of(nested.pid))):
         time.sleep(0.1)
     server_child = child_of(server.pid)[0]
     mcp, tool = sorted(child_of(agent.pid), key=lambda p: 'sh -c' in subprocess.run(
         ['ps', '-o', 'args=', '-p', str(p)], capture_output=True, text=True).stdout)
     tty_sleep = child_of(term.pid)[0]
+    nested_agent = child_of(nested.pid)[0]
+    nested_tool = child_of(nested_agent)[0]
 
     shutil.rmtree(wt)  # the hardest case: matching works even once the directory is gone
 
@@ -96,9 +107,9 @@ try:
         except subprocess.TimeoutExpired:
             pass
     stopped = {'server': server.pid, 'server child elsewhere': server_child, 'SIGTERM-ignoring': stubborn.pid,
-               'agent shell tool call': tool}
+               'agent shell tool call': tool, 'nested agent shell tool call': nested_tool}
     kept = {'agent session': agent.pid, 'agent-owned MCP child': mcp, 'terminal process': tty_sleep,
-            'outside control': control.pid}
+            'outside control': control.pid, 'outer agent': nested.pid, 'nested agent': nested_agent}
     for name, pid in stopped.items():
         check(not alive(pid), f'{name} ({pid}) still running\n{result.stdout}')
     for name, pid in kept.items():

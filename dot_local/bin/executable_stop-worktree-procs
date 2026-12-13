@@ -142,7 +142,8 @@ def main():
                 why.setdefault(anc, "hosts an agent session")
             for child in kids.get(pid, []):
                 exe = os.path.basename(procs[child][4].split(" ", 1)[0]).lstrip("-")
-                if exe not in SHELLS:
+                # an agent child is judged by its own children, like any agent
+                if exe not in SHELLS and not AGENT_RE.search(procs[child][4]):
                     for x in subtree(child):
                         why.setdefault(x, "owned by an agent session")
         if p[3] not in ("??", "?", "-", ""):

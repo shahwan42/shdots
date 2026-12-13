@@ -102,8 +102,8 @@ python3 tests/account_profiles.py
 ```
 
 Each file in `tests/` runs on its own. Some assume macOS or zsh:
-`account_profiles.py`, `shell_guard_hook.py` and `stop_worktree_procs.py` fail on
-Omarchy today. `ai_tools_doctor_test.py` needs the doctor's private runtime.
+`account_profiles.py` and `shell_guard_hook.py` fail on Omarchy today.
+`ai_tools_doctor_test.py` needs the doctor's private runtime.
 
 ## Secrets
 
