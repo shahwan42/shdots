@@ -150,6 +150,10 @@ exactly by `tests/omarchy_profile.py`:
 - git identity and signing in `~/.config/git/shdots.gitconfig`, included once
   from Omarchy's file (script 12); the SSH skeleton, with servers in local-only
   `~/.ssh/config.d/personal/shahwan`;
+- `~/.config/shell/aliases.sh`, the aliases and functions shared by zsh and
+  Bash (git, `n`, `j`, `cw`, `l`, `la`, `-`), sourced by `~/.zshrc` and by one
+  line script 13 appends to Omarchy's `~/.bashrc`; zsh-only syntax stays in
+  `dot_zshrc.tmpl`;
 - `~/.config/mise/conf.d/shdots.toml` for tools with no Arch package, and a
   package check (script 26) that prints `omarchy pkg add ...` but never runs sudo.
 

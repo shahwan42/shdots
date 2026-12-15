@@ -1,0 +1,18 @@
+#!/bin/sh
+{{ if eq .kind "omarchy" -}}
+# Omarchy owns ~/.bashrc ("Add your own exports, aliases, and functions here").
+# shdots never replaces it: this appends one line that sources the shared
+# aliases (~/.config/shell/aliases.sh, also sourced by ~/.zshrc on Macs), once,
+# at the end so it runs after Omarchy's own aliases. Ignored on Macs.
+set -eu
+RC="$HOME/.bashrc"
+if [ ! -f "$RC" ]; then
+  echo "bash: $RC missing; not creating it (Omarchy provides it)" >&2
+  exit 0
+fi
+if grep -qF '.config/shell/aliases.sh' "$RC"; then
+  exit 0
+fi
+printf '\n# shdots: aliases and functions shared with zsh (git, n, j, cw, l, la, -)\n[ -r ~/.config/shell/aliases.sh ] && . ~/.config/shell/aliases.sh\n' >> "$RC"
+echo "bash: $RC now sources ~/.config/shell/aliases.sh"
+{{ end -}}

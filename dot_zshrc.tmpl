@@ -53,36 +53,6 @@ _shdots_compinit
 # integrations below so fzf/zoxide/autosuggestions bind against emacs.
 bindkey -e
 
-# Git aliases retained from observed use of the Oh My Zsh git plugin.
-alias g='git'
-alias ga='git add'
-alias gc='git commit -v'
-alias gco='git checkout'
-alias gl='git pull'
-alias glo='git log --oneline --decorate'
-alias gp='git push'
-alias gst='git status'
-
-# Personal aliases.
-alias n='nvim'
-
-{{ if includeTemplate "has-work" . }}
-# Work aliases and environment.
-alias a='php artisan'
-{{ end }}
-# Fuzzy repo jumper.
-if (( $+commands[fzf] )) && (( $+commands[fd] )); then
-  cw() {
-    local repo
-    repo=$(fd -HI -t d '^\.git$' ~/Code ~/code --max-depth 4 2>/dev/null \
-          | sed 's|/\.git/$||' \
-          | grep -v '/\.claude/worktrees/' | sort -u \
-          | fzf --prompt='repo> ' --height=40% --reverse \
-                --preview 'git -C {} log --oneline -8 --color=always' \
-                --preview-window=right:50%) || return
-    cd "$repo"
-  }
-fi
 if [[ -z ${_SHDOTS_AGENT_SHELL:-} ]]; then
   (( $+commands[eza] )) && alias ls='eza --color=always --icons=always'
 fi
@@ -92,31 +62,27 @@ fi
 # for the numbered jumps.
 setopt auto_cd auto_pushd pushd_ignore_dups pushdminus
 alias -g ...='../..'
-alias -- -='cd -'
 alias 1='cd -1'
 alias 2='cd -2'
 alias 3='cd -3'
 alias 4='cd -4'
 alias 5='cd -5'
 
-# ls shortcuts (Oh My Zsh style; ride on the eza alias when present).
-if [[ -z ${_SHDOTS_AGENT_SHELL:-} ]]; then
-  alias l='ls -lah'
-  alias la='ls -lAh'
-fi
-
 # Interactive tools. Each guard keeps the same config portable to minimal VMs.
 # (mise was activated at the top of this file.)
 if (( $+commands[wt] )); then
   eval "$(command wt config shell init zsh)"
 fi
-(( $+commands[zoxide] )) && { eval "$(zoxide init zsh)"; alias j='z'; }
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 if (( $+commands[fzf] )) && [[ -t 0 && -t 1 ]]; then
   source <(fzf --zsh)
 fi
 if (( $+commands[starship] )) && [[ ${TERM:-dumb} != dumb ]]; then
   eval "$(starship init zsh)"
 fi
+
+# Aliases and functions shared with Bash on Omarchy (git, n, j, cw, l, la, -).
+[[ -r $HOME/.config/shell/aliases.sh ]] && source $HOME/.config/shell/aliases.sh
 
 typeset -U path PATH
 

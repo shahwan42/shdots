@@ -28,13 +28,14 @@ EXPECTED = sorted(
     ['.agents', '.agents/AGENTS.md', '.agents/skills'] + [f'.agents/skills/{s}' for s in SKILLS]
     + ['.claude', '.claude/skills'] + [f'.claude/skills/{s}' for s in ADAPTERS]
     + ['.config', '.config/git', '.config/git/allowed_signers', '.config/git/shdots.gitconfig',
+       '.config/shell', '.config/shell/aliases.sh',
        '.config/mise', '.config/mise/conf.d', '.config/mise/conf.d/shdots.toml',
        '.config/worktrunk', '.config/worktrunk/config.toml', '.gitignore_global',
        '.local', '.local/bin', '.local/bin/chezmoi-health', '.local/bin/heavy',
        '.local/bin/shell-guard-hook', '.local/bin/stop-worktree-procs', '.local/share',
        '.ssh', '.ssh/config', '.ssh/config.d', '.ssh/config.d/personal', '.ssh/config.d/personal/github',
        '.ssh/config.d/work',
-       '00-install-mise.sh', '10-configure-git-hooks.sh', '12-omarchy-git-include.sh', '20-mise-install.sh',
+       '00-install-mise.sh', '10-configure-git-hooks.sh', '12-omarchy-git-include.sh', '13-omarchy-bash-aliases.sh', '20-mise-install.sh',
        '26-omarchy-packages.sh', '40-claude-mcp-sync.sh', '42-claude-settings.sh',
        '50-worktrunk-agent-plugins.sh'])
 # Files Omarchy (or the user, the Omarchy way) owns. shdots must never manage them.
@@ -247,9 +248,40 @@ check('added to' in first_run, 'omarchy settings: additions not reported')
 run(['sh', str(settings_script)], env=senv)
 check(json.loads((settings_home / '.claude' / 'settings.json').read_text()) == after, 'omarchy settings: second run changed the file')
 
+# Shared aliases: one file for zsh and Bash. On Omarchy a line appended once to
+# ~/.bashrc sources it after Omarchy's own aliases; Omarchy's n() survives, the
+# git aliases win, and the rest of ~/.bashrc is untouched.
+bash_home = AUDIT / 'bash-home'
+(bash_home / '.config' / 'shell').mkdir(parents=True)
+(bash_home / '.config' / 'shell' / 'aliases.sh').write_text(entries['.config/shell/aliases.sh']['contents'])
+omarchy_rc = ('source /dev/null  # stands in for Omarchy\'s rc\n'
+              'ga() { echo omarchy-worktree; }\nn() { echo omarchy-n; }\nz() { :; }\nalias ls=\'eza -lh\'\n')
+(bash_home / '.bashrc').write_text(omarchy_rc)
+bash_script = AUDIT / 'bash-aliases.sh'
+bash_script.write_text(entries['13-omarchy-bash-aliases.sh']['contents'])
+benv = dict(os.environ, HOME=str(bash_home))
+for _ in range(2):
+    run(['sh', str(bash_script)], env=benv)
+bashrc = (bash_home / '.bashrc').read_text()
+check(bashrc.startswith(omarchy_rc) and bashrc.count('.config/shell/aliases.sh') == 2,
+      f'bashrc source line not appended exactly once:\n{bashrc}')
+probe = 'for a in g ga gc gco gl glo gp gst n j cw l la -; do printf "%s=%s\\n" "$a" "$(type -t -- "$a")"; done'
+kinds = dict(line.split('=', 1) for line in run(
+    ['bash', '-c', f'shopt -s expand_aliases; source "$HOME/.bashrc"; {probe}'], env=benv).stdout.split())
+check(all(kinds[a] == 'alias' for a in ['g', 'ga', 'gc', 'gco', 'gl', 'glo', 'gp', 'gst', 'j', 'l', 'la', '-']),
+      f'bash: shared aliases missing: {kinds}')
+check(kinds['n'] == 'function', f"bash: Omarchy's n() was replaced: {kinds}")
+check(run(['bash', '-c', 'shopt -s expand_aliases; source "$HOME/.bashrc"\nalias gst'], env=benv).stdout.strip()
+      == "alias gst='git status'", 'bash: gst is not git status')
+zsh_kinds = run(['zsh', '-f', '-c', 'z() { :; }; source $HOME/.config/shell/aliases.sh; '
+                 'for a in gst ga n j l -; do print -r -- "$(whence -w -- $a)"; done'], env=benv).stdout.split('\n')
+check(zsh_kinds[:6] == ['gst: alias', 'ga: alias', 'n: alias', 'j: alias', 'l: alias', '-: alias'],
+      f'zsh: shared aliases wrong: {zsh_kinds}')
+check("alias a='php artisan'" not in entries['.config/shell/aliases.sh']['contents'], 'personal zb14 got the work alias')
+
 # Every Mac-only gate still holds: no zsh, launchd, Homebrew or Paseo targets.
 for name in entries:
     check(not name.startswith(('Library', '.paseo', '.config/ghostty', '.config/zsh', '.config/1Password')),
           f'omarchy: Mac-only target {name}')
-print('PASS: omarchy managed set, init defaults, asks before overwriting, add-only scripts, no removals or externals, AGENTS.md block, git include.')
+print('PASS: omarchy managed set, init defaults, asks before overwriting, add-only scripts, shared aliases, no removals or externals, AGENTS.md block, git include.')
 print('Audit artifacts:', AUDIT)

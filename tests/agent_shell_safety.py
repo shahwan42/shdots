@@ -40,7 +40,7 @@ git_signing = false
             '--override-data', json.dumps(override)]
     dumped = run(base+['dump', '--exclude=encrypted,externals', '--format=json'], ROOT)
     entries = json.loads(dumped.stdout)
-    for name in ['.zshenv', '.zprofile', '.zshrc', '.config/zsh/env.zsh']:
+    for name in ['.zshenv', '.zprofile', '.zshrc', '.config/zsh/env.zsh', '.config/shell/aliases.sh']:
         target = home/name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(entries[name]['contents'])

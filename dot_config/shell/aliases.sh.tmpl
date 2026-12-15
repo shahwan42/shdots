@@ -1,0 +1,58 @@
+# Shared aliases and functions for zsh (Macs) and Bash (Omarchy).
+# Managed by shdots: edit dot_config/shell/aliases.sh.tmpl in the source, not here.
+# Sourced late: by ~/.zshrc after its tool integrations, and from the end of
+# ~/.bashrc on Omarchy, after Omarchy's own aliases. Keep to syntax both shells
+# accept; zsh-only bits (global aliases, numbered dir-stack jumps) stay in ~/.zshrc.
+
+_shdots_is_function() {
+  if [ -n "${ZSH_VERSION:-}" ]; then
+    [ "$(whence -w "$1" 2>/dev/null)" = "$1: function" ]
+  else
+    [ "$(type -t "$1" 2>/dev/null)" = function ]
+  fi
+}
+
+# Git, from observed use of the Oh My Zsh git plugin. On Omarchy, `ga` replaces
+# its git-worktree helper of the same name; `wt switch --create` does that job.
+alias g='git'
+alias ga='git add'
+alias gc='git commit -v'
+alias gco='git checkout'
+alias gl='git pull'
+alias glo='git log --oneline --decorate'
+alias gp='git push'
+alias gst='git status'
+
+# Neovim. Omarchy's own n(), which opens `nvim .` with no arguments, wins where it exists.
+_shdots_is_function n || alias n='nvim'
+{{- if includeTemplate "has-work" . }}
+
+# Work.
+alias a='php artisan'
+{{- end }}
+
+# zoxide jump; z() comes from `zoxide init`, which runs before this file.
+_shdots_is_function z && alias j='z'
+
+# Fuzzy repo jumper.
+if command -v fzf >/dev/null 2>&1 && command -v fd >/dev/null 2>&1; then
+  cw() {
+    local repo
+    repo=$(fd -HI -t d '^\.git$' ~/Code ~/code --max-depth 4 2>/dev/null \
+          | sed 's|/\.git/$||' \
+          | grep -v '/\.claude/worktrees/' | sort -u \
+          | fzf --prompt='repo> ' --height=40% --reverse \
+                --preview 'git -C {} log --oneline -8 --color=always' \
+                --preview-window=right:50%) || return
+    cd "$repo"
+  }
+fi
+
+# Directory and listing shortcuts (Oh My Zsh style; l and la ride on the ls alias).
+alias -- -='cd -'
+if [ -z "${_SHDOTS_AGENT_SHELL:-}" ]; then
+  alias l='ls -lah'
+  alias la='ls -lAh'
+fi
+
+unset -f _shdots_is_function
