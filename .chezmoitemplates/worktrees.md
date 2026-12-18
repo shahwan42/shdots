@@ -1,6 +1,10 @@
 ## Worktrees
 
-Worktrunk (`wt`) is the standard worktree lifecycle manager. Use it for normal
+When a host app manages worktrees itself (T3 Code or similar), let the app create
+and own them so its sidebar and diff view see them; don't run `wt` or
+`git worktree add` from inside such a thread.
+
+Otherwise, Worktrunk (`wt`) is the standard worktree lifecycle manager. Use it for normal
 creation and removal rather than direct `git worktree add` or `git worktree remove`.
 Read-only Git diagnostics such as `git worktree list` remain acceptable.
 
