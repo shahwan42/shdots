@@ -120,6 +120,10 @@ assert run_linux("git rev-parse --short origin/main HEAD").returncode == 2
 assert run_linux("php artisan test --parallel --compact").returncode == 2
 # A nested shell carries its script on its own command line, so `pkill -f` there can kill it.
 SELF_KILLS = [
+    "bash -c '# stop old\npkill -f vite\necho after'",
+    "# restart\nbash -c 'pkill -f vite\necho after'",
+    "cd web # go\nbash -c 'pkill -f vite\necho after'",
+    "bash -c -e 'pkill -f vite; echo after'",
     'bash -c \'pkill -f "vite preview"; pnpm vite preview\'',
     "sh -c 'pkill -f vite || true'",
     'bash -lc "cd web && pkill -9 -f dist/main && pnpm start"',
@@ -134,6 +138,11 @@ SELF_KILLS = [
     "cat <<EOF > note.txt\nhello\nEOF\nbash -c 'pkill -f vite; pnpm vite'",
 ]
 SAFE_KILLS = [
+    "bash -c 'pkill -f vite # stop; then start'",
+    "bash -c 'pkill -f vite\n# done'",
+    "cat <<'END-X'\nbash -c 'pkill -f vite; x'\nEND-X",
+    "cat <<\\EOF\nbash -c 'pkill -f vite; x'\nEOF",
+    "cat <<A <<B\none\nA\nbash -c 'pkill -f vite; x'\nB",
     'pkill -f "vite preview"',
     'pkill -f "vite preview"; pnpm vite preview',
     "cd web && pkill -9 -f dist/main && pnpm start",

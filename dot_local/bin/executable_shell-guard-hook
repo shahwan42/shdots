@@ -11,6 +11,7 @@ hook runs the suite. On Linux, also blocks `pkill -f` inside `sh -c` or
 `bash -c` when the pattern matches that shell's own command line and more of
 the script follows: the shell dies with its target and the rest never runs. The refusal tells the agent the working form.
 """
+import bisect
 import json
 import re
 import shlex
@@ -37,6 +38,7 @@ PKILL_VALUED_LONG = ("--signal", "--queue", "--pgroup", "--group", "--parent", "
                      "--uid", "--pidfile", "--older", "--runstates", "--cgroup", "--ns", "--nslist", "--env")
 PKILL_SAFE = ("-A", "-x", "-P", "-F", "-O", "-H", "--ignore-ancestors", "--exact", "--parent", "--pidfile", "--older",
               "--require-handler")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?[ \t]*\\?(['\"]?)([A-Za-z_][\w.-]*)\1")
 
 
 def tokens(text):
@@ -221,30 +223,63 @@ def pkill_pattern(args):
 
 
 def without_heredocs(command):
-    return re.sub(r"(?<!<)<<(?!<)-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n.*?^[ \t]*\2[ \t]*$", r"\3", command,
-                  flags=re.DOTALL | re.MULTILINE)
+    lines = command.split("\n")
+    closers = {}
+    for number, line in enumerate(lines):
+        closers.setdefault(line.strip(), []).append(number)
+    kept, number = [], 0
+    while number < len(lines):
+        kept.append(lines[number])
+        last = number
+        for _, delimiter in HEREDOC.findall(lines[number]):
+            found = closers.get(delimiter, [])
+            following = bisect.bisect_right(found, last)
+            if following < len(found):
+                last = found[following]
+        number = last + 1
+    return "\n".join(kept)
+
+
+def without_comments(command):
+    """The command without its unquoted `#` comments; a quoted script keeps every character."""
+    kept, quote, index = [], "", 0
+    while index < len(command):
+        char = command[index]
+        if char == "\\" and quote != "'":
+            kept.append(command[index:index + 2])
+            index += 2
+            continue
+        if quote:
+            quote = "" if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        elif char == "#" and (index == 0 or command[index - 1] in " \t\n;&|("):
+            end = command.find("\n", index)
+            index = len(command) if end < 0 else end
+            continue
+        kept.append(char)
+        index += 1
+    return "".join(kept)
 
 
 def script_position(words, start):
     """Where the `-c` script sits among a shell's arguments, or None when it runs no string."""
+    runs_string = False
     index = start
-    while index + 1 < len(words) and words[index][:1] in ("-", "+"):
+    while index < len(words) and words[index][:1] in ("-", "+"):
         word = words[index]
         if word.startswith("--"):
             index += 2 if word in ("--rcfile", "--init-file") else 1
-        elif "c" in word:
-            return index + 1
         else:
+            runs_string = runs_string or "c" in word
             index += 2 if word[-1] in "oO" else 1
-    return None
+    return index if runs_string and index < len(words) else None
 
 
 def nested_scripts(command):
     """Each `sh -c` script in the line, with the command line of the shell that runs it."""
-    for words in segments(without_heredocs(command)):
+    for words in segments(without_comments(without_heredocs(command))):
         words = command_words(words)
-        comment = next((index for index, word in enumerate(words) if word.startswith("#")), len(words))
-        words = words[:comment]
         names = [word.rsplit("/", 1)[-1] for word in words]
         if not words or names[0] in READERS or "ssh" in names or "docker" in names:
             continue
@@ -262,7 +297,7 @@ def self_kill_problem(command):
     if sys.platform == "darwin":
         return None
     for script, own_line in nested_scripts(command):
-        commands = [command_words(words) for words in segments(script)]
+        commands = [command_words(words) for words in segments(without_comments(without_heredocs(script)))]
         commands = [words for words in commands if words]
         # A `pkill` that ends the script leaves nothing unrun, so only the earlier commands count.
         for words in commands[:-1]:
