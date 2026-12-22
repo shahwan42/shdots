@@ -128,6 +128,10 @@ SELF_KILLS = [
     "cd x && /usr/bin/bash -c 'sudo pkill -fe nest; echo done'",
     "bash -c 'pkill -u as -f \"nest start\"; echo done'",
     "bash -c 'pkill -f \"[v]ite\"; pnpm vite'",
+    "bash -euo pipefail -c 'pkill -f vite; pnpm vite'",
+    "bash -o pipefail -c 'pkill -f vite; pnpm vite'",
+    "bash --norc -c 'pkill -f vite; pnpm vite'",
+    "cat <<EOF > note.txt\nhello\nEOF\nbash -c 'pkill -f vite; pnpm vite'",
 ]
 SAFE_KILLS = [
     'pkill -f "vite preview"',
@@ -151,6 +155,15 @@ SAFE_KILLS = [
     "ssh host bash -c 'pkill -f vite; echo done'",
     "cat > stop.sh <<'EOF'\npkill -f vite\necho done\nEOF",
     "bash scripts/stop.sh",
+    "bash -c 'cd web && pkill -f vite'",
+    "bash -c 'echo a; pkill -f vite'",
+    "bash -c 'pkill -O 60 -f vite; echo done'",
+    "bash -c 'pkill -H -f vite; echo done'",
+    "cat > stop.sh <<'EOF'\nbash -c 'pkill -f vite; echo done'\nEOF",
+    "git commit -F - <<-EOF\n\tbash -c 'pkill -f vite; echo done'\n\tEOF",
+    "true # bash -c 'pkill -f vite; echo done'",
+    "bash -c 'pkill -f \"a{99999999999}b\"; echo done'",
+    "bash -x scripts/stop.sh -c 'pkill -f vite; x'",
 ]
 for command in SELF_KILLS:
     result = run_linux(command)

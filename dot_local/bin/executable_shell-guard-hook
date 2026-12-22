@@ -8,9 +8,8 @@ the machine-wide `heavy` gate, because several of those at once fill every
 core: a parallel PHP test run, a repository's own full-suite script, a package
 script that runs the whole suite, and a push from a repository whose pre-push
 hook runs the suite. On Linux, also blocks `pkill -f` inside `sh -c` or
-`bash -c` when the pattern matches that shell's own command line and more
-commands share the script: the shell dies with its target and the rest never
-runs. The refusal tells the agent the working form.
+`bash -c` when the pattern matches that shell's own command line and more of
+the script follows: the shell dies with its target and the rest never runs. The refusal tells the agent the working form.
 """
 import json
 import re
@@ -36,7 +35,8 @@ SHELLS = ("sh", "bash", "zsh")
 PKILL_VALUED = "dgGPstuUFOqr"
 PKILL_VALUED_LONG = ("--signal", "--queue", "--pgroup", "--group", "--parent", "--session", "--terminal", "--euid",
                      "--uid", "--pidfile", "--older", "--runstates", "--cgroup", "--ns", "--nslist", "--env")
-PKILL_SAFE = ("-A", "-x", "-P", "-F", "--ignore-ancestors", "--exact", "--parent", "--pidfile")
+PKILL_SAFE = ("-A", "-x", "-P", "-F", "-O", "-H", "--ignore-ancestors", "--exact", "--parent", "--pidfile", "--older",
+              "--require-handler")
 
 
 def tokens(text):
@@ -220,21 +220,40 @@ def pkill_pattern(args):
     return (pattern, fold) if full and pattern else None
 
 
+def without_heredocs(command):
+    return re.sub(r"(?<!<)<<(?!<)-?[ \t]*(['\"]?)(\w+)\1([^\n]*)\n.*?^[ \t]*\2[ \t]*$", r"\3", command,
+                  flags=re.DOTALL | re.MULTILINE)
+
+
+def script_position(words, start):
+    """Where the `-c` script sits among a shell's arguments, or None when it runs no string."""
+    index = start
+    while index + 1 < len(words) and words[index][:1] in ("-", "+"):
+        word = words[index]
+        if word.startswith("--"):
+            index += 2 if word in ("--rcfile", "--init-file") else 1
+        elif "c" in word:
+            return index + 1
+        else:
+            index += 2 if word[-1] in "oO" else 1
+    return None
+
+
 def nested_scripts(command):
     """Each `sh -c` script in the line, with the command line of the shell that runs it."""
-    for words in segments(command):
+    for words in segments(without_heredocs(command)):
         words = command_words(words)
+        comment = next((index for index, word in enumerate(words) if word.startswith("#")), len(words))
+        words = words[:comment]
         names = [word.rsplit("/", 1)[-1] for word in words]
         if not words or names[0] in READERS or "ssh" in names or "docker" in names:
             continue
         for index, name in enumerate(names):
             if name not in SHELLS:
                 continue
-            flag = index + 1
-            while flag < len(words) and words[flag].startswith("-") and "c" not in words[flag]:
-                flag += 1
-            if flag + 1 < len(words) and re.fullmatch(r"-[a-zA-Z]*c[a-zA-Z]*", words[flag]):
-                yield words[flag + 1], " ".join(words[index:])
+            script = script_position(words, index + 1)
+            if script is not None:
+                yield words[script], " ".join(words[index:])
             break
 
 
@@ -245,10 +264,8 @@ def self_kill_problem(command):
     for script, own_line in nested_scripts(command):
         commands = [command_words(words) for words in segments(script)]
         commands = [words for words in commands if words]
-        # A shell replaces itself with a lone last command, so there is no shell left to kill.
-        if len(commands) < 2:
-            continue
-        for words in commands:
+        # A `pkill` that ends the script leaves nothing unrun, so only the earlier commands count.
+        for words in commands[:-1]:
             names = [word.rsplit("/", 1)[-1] for word in words]
             if "pkill" not in names or names[0] in READERS:
                 continue
@@ -258,7 +275,7 @@ def self_kill_problem(command):
             pattern, fold = found
             try:
                 hit = re.search(pattern, own_line, re.IGNORECASE if fold else 0)
-            except re.error:
+            except (re.error, OverflowError, RecursionError):
                 continue
             if hit:
                 return (f"`pkill -f {shlex.quote(pattern)}` also matches the shell running it, so the script dies "
