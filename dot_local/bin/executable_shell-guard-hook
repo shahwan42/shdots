@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Claude Code PreToolUse hook: refuse Bash commands that fail or hurt on this Mac.
+"""Claude Code PreToolUse hook: refuse Bash commands that fail or hurt on this machine.
 
 Blocks `sed -i` without a backup suffix argument (BSD sed treats the next word
 as the suffix) and `git rev-parse --short|--verify` given more than one
@@ -7,8 +7,11 @@ revision, which always fail on macOS. Also blocks a full test run that skips
 the machine-wide `heavy` gate, because several of those at once fill every
 core: a parallel PHP test run, a repository's own full-suite script, a package
 script that runs the whole suite, and a push from a repository whose pre-push
-hook runs the suite. The refusal tells the agent the working form.
+hook runs the suite. On Linux, also blocks `pkill -f` inside `sh -c` or
+`bash -c` when the pattern matches that shell's own command line and more of
+the script follows: the shell dies with its target and the rest never runs. The refusal tells the agent the working form.
 """
+import bisect
 import json
 import re
 import shlex
@@ -28,6 +31,14 @@ PACKAGE_RUNNERS = ("pnpm", "npm", "yarn")
 READERS = ("rg", "grep", "cat", "echo", "printf", "head", "tail", "wc", "ls", "fd", "find", "jq", "sed", "awk",
            "less", "bat")
 QUEUE_HINT = "Put `heavy run --` in front of the same command, and run it in the background if the wait may be long."
+SHELLS = ("sh", "bash", "zsh")
+# pkill options that take the next word as their value, and those that keep the calling shell out of the match.
+PKILL_VALUED = "dgGPstuUFOqr"
+PKILL_VALUED_LONG = ("--signal", "--queue", "--pgroup", "--group", "--parent", "--session", "--terminal", "--euid",
+                     "--uid", "--pidfile", "--older", "--runstates", "--cgroup", "--ns", "--nslist", "--env")
+PKILL_SAFE = ("-A", "-x", "-P", "-F", "-O", "-H", "--ignore-ancestors", "--exact", "--parent", "--pidfile", "--older",
+              "--require-handler")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?[ \t]*\\?(['\"]?)([A-Za-z_][\w.-]*)\1")
 
 
 def tokens(text):
@@ -175,6 +186,139 @@ def push_problem(command, cwd):
     return None
 
 
+def pkill_pattern(args):
+    """The pattern and case flag of a `pkill` that can hit its calling shell, else None."""
+    full = fold = False
+    pattern = None
+    index = 0
+    while index < len(args):
+        word = args[index]
+        index += 1
+        if word == "--":
+            pattern = args[index] if index < len(args) else None
+            break
+        if word == "-0":
+            return None
+        if re.fullmatch(r"-(SIG)?[A-Z][A-Z0-9]+|-[1-9]\d*", word):
+            continue
+        if word.startswith("--"):
+            name, _, value = word.partition("=")
+            if name in PKILL_SAFE or (name == "--signal" and (value or "".join(args[index:index + 1])) == "0"):
+                return None
+            full = full or name == "--full"
+            fold = fold or name == "--ignore-case"
+            index += name in PKILL_VALUED_LONG and not value
+        elif word.startswith("-") and len(word) > 1:
+            for position, flag in enumerate(word[1:], start=1):
+                if f"-{flag}" in PKILL_SAFE:
+                    return None
+                full = full or flag == "f"
+                fold = fold or flag == "i"
+                if flag in PKILL_VALUED:
+                    index += position == len(word) - 1
+                    break
+        elif pattern is None:
+            pattern = word
+    return (pattern, fold) if full and pattern else None
+
+
+def without_heredocs(command):
+    lines = command.split("\n")
+    closers = {}
+    for number, line in enumerate(lines):
+        closers.setdefault(line.strip(), []).append(number)
+    kept, number = [], 0
+    while number < len(lines):
+        kept.append(lines[number])
+        last = number
+        for _, delimiter in HEREDOC.findall(lines[number]):
+            found = closers.get(delimiter, [])
+            following = bisect.bisect_right(found, last)
+            if following < len(found):
+                last = found[following]
+        number = last + 1
+    return "\n".join(kept)
+
+
+def without_comments(command):
+    """The command without its unquoted `#` comments; a quoted script keeps every character."""
+    kept, quote, index = [], "", 0
+    while index < len(command):
+        char = command[index]
+        if char == "\\" and quote != "'":
+            kept.append(command[index:index + 2])
+            index += 2
+            continue
+        if quote:
+            quote = "" if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        elif char == "#" and (index == 0 or command[index - 1] in " \t\n;&|("):
+            end = command.find("\n", index)
+            index = len(command) if end < 0 else end
+            continue
+        kept.append(char)
+        index += 1
+    return "".join(kept)
+
+
+def script_position(words, start):
+    """Where the `-c` script sits among a shell's arguments, or None when it runs no string."""
+    runs_string = False
+    index = start
+    while index < len(words) and words[index][:1] in ("-", "+"):
+        word = words[index]
+        if word.startswith("--"):
+            index += 2 if word in ("--rcfile", "--init-file") else 1
+        else:
+            runs_string = runs_string or "c" in word
+            index += 2 if word[-1] in "oO" else 1
+    return index if runs_string and index < len(words) else None
+
+
+def nested_scripts(command):
+    """Each `sh -c` script in the line, with the command line of the shell that runs it."""
+    for words in segments(without_comments(without_heredocs(command))):
+        words = command_words(words)
+        names = [word.rsplit("/", 1)[-1] for word in words]
+        if not words or names[0] in READERS or "ssh" in names or "docker" in names:
+            continue
+        for index, name in enumerate(names):
+            if name not in SHELLS:
+                continue
+            script = script_position(words, index + 1)
+            if script is not None:
+                yield words[script], " ".join(words[index:])
+            break
+
+
+def self_kill_problem(command):
+    # BSD pkill leaves its ancestors out by itself; procps on Linux does not.
+    if sys.platform == "darwin":
+        return None
+    for script, own_line in nested_scripts(command):
+        commands = [command_words(words) for words in segments(without_comments(without_heredocs(script)))]
+        commands = [words for words in commands if words]
+        # A `pkill` that ends the script leaves nothing unrun, so only the earlier commands count.
+        for words in commands[:-1]:
+            names = [word.rsplit("/", 1)[-1] for word in words]
+            if "pkill" not in names or names[0] in READERS:
+                continue
+            found = pkill_pattern(words[names.index("pkill") + 1:])
+            if not found:
+                continue
+            pattern, fold = found
+            try:
+                hit = re.search(pattern, own_line, re.IGNORECASE if fold else 0)
+            except (re.error, OverflowError, RecursionError):
+                continue
+            if hit:
+                return (f"`pkill -f {shlex.quote(pattern)}` also matches the shell running it, so the script dies "
+                        "there and the rest never runs. Use `pkill -A -f` (skips your own shells), or bracket one "
+                        "character of the pattern (`[v]ite preview`), or stop by port (`fuser -k 5173/tcp`).")
+    return None
+
+
 def main():
     try:
         event = json.load(sys.stdin)
@@ -185,7 +329,7 @@ def main():
     command = (event.get("tool_input") or {}).get("command") or ""
     problem = (sed_problem(command) or rev_parse_problem(command) or parallel_tests_problem(command)
                or suite_script_problem(command) or package_script_problem(command, event.get("cwd") or "")
-               or push_problem(command, event.get("cwd") or ""))
+               or push_problem(command, event.get("cwd") or "") or self_kill_problem(command))
     if problem:
         print(f"Blocked: {problem}", file=sys.stderr)
         return 2

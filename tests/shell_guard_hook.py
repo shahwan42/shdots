@@ -82,11 +82,19 @@ def run(command, tool='Bash', cwd='/tmp'):
                           text=True, capture_output=True)
 
 
+def run_on(platform, command):
+    event = {'tool_name': 'Bash', 'tool_input': {'command': command}, 'cwd': '/tmp'}
+    shim = ("import runpy, sys; sys.platform = sys.argv.pop(1); "
+            "runpy.run_path(sys.argv[1], run_name='__main__')")
+    return subprocess.run(['python3', '-c', shim, platform, str(HOOK)], input=json.dumps(event),
+                          text=True, capture_output=True)
+
+
 for command in BLOCKED:
-    result = run(command)
+    result = run_on('darwin', command)
     assert result.returncode == 2 and result.stderr.startswith('Blocked:'), (command, result)
 for command in ALLOWED:
-    result = run(command)
+    result = run_on('darwin', command)
     assert result.returncode == 0 and not result.stderr, (command, result)
 assert run("sed -i 's/a/b/' f", tool='Read').returncode == 0
 # A push is judged by where it runs: only a repository whose pre-push hook runs the suite.
@@ -103,17 +111,76 @@ assert run('pnpm test', cwd='/Users/x/Code/foodics/capital/capital-console').ret
 # GNU sed (Linux, e.g. Omarchy) edits in place with no suffix argument, so the
 # BSD rule must not fire there; the other rules still do.
 def run_linux(command):
-    event = {'tool_name': 'Bash', 'tool_input': {'command': command}, 'cwd': '/tmp'}
-    shim = ("import runpy, sys; sys.platform = 'linux'; sys.argv = [sys.argv[1]]; "
-            "runpy.run_path(sys.argv[0], run_name='__main__')")
-    return subprocess.run(['python3', '-c', shim, str(HOOK)], input=json.dumps(event),
-                          text=True, capture_output=True)
+    return run_on('linux', command)
 
 
 assert run_linux("sed -i 's/a/b/' file").returncode == 0
 assert run_linux("cd x && sed -i -e 's/a/b/' file").returncode == 0
 assert run_linux("git rev-parse --short origin/main HEAD").returncode == 2
 assert run_linux("php artisan test --parallel --compact").returncode == 2
+# A nested shell carries its script on its own command line, so `pkill -f` there can kill it.
+SELF_KILLS = [
+    "bash -c '# stop old\npkill -f vite\necho after'",
+    "# restart\nbash -c 'pkill -f vite\necho after'",
+    "cd web # go\nbash -c 'pkill -f vite\necho after'",
+    "bash -c -e 'pkill -f vite; echo after'",
+    'bash -c \'pkill -f "vite preview"; pnpm vite preview\'',
+    "sh -c 'pkill -f vite || true'",
+    'bash -lc "cd web && pkill -9 -f dist/main && pnpm start"',
+    "timeout 30 bash -c 'pkill -TERM -if VITE; echo stopped'",
+    "heavy run -- bash -c 'echo a; pkill --signal KILL --full record.mjs; echo b'",
+    "cd x && /usr/bin/bash -c 'sudo pkill -fe nest; echo done'",
+    "bash -c 'pkill -u as -f \"nest start\"; echo done'",
+    "bash -c 'pkill -f \"[v]ite\"; pnpm vite'",
+    "bash -euo pipefail -c 'pkill -f vite; pnpm vite'",
+    "bash -o pipefail -c 'pkill -f vite; pnpm vite'",
+    "bash --norc -c 'pkill -f vite; pnpm vite'",
+    "cat <<EOF > note.txt\nhello\nEOF\nbash -c 'pkill -f vite; pnpm vite'",
+]
+SAFE_KILLS = [
+    "bash -c 'pkill -f vite # stop; then start'",
+    "bash -c 'pkill -f vite\n# done'",
+    "cat <<'END-X'\nbash -c 'pkill -f vite; x'\nEND-X",
+    "cat <<\\EOF\nbash -c 'pkill -f vite; x'\nEOF",
+    "cat <<A <<B\none\nA\nbash -c 'pkill -f vite; x'\nB",
+    'pkill -f "vite preview"',
+    'pkill -f "vite preview"; pnpm vite preview',
+    "cd web && pkill -9 -f dist/main && pnpm start",
+    "bash -c 'pkill -f vite'",
+    "bash -c 'pkill -f \"[v]ite preview\"; echo done'",
+    "bash -c 'pkill -A -f vite; echo done'",
+    "bash -c 'pkill -fA vite; echo done'",
+    "bash -c 'pkill --ignore-ancestors --full vite; echo done'",
+    "bash -c 'pkill -x -f \"node server.js\"; echo done'",
+    "bash -c 'pkill -0 -f vite; echo done'",
+    "bash -c 'pkill -P 1234 -f vite; echo done'",
+    "bash -c 'pkill vite; echo done'",
+    "bash -c 'pkill -u f vite; echo done'",
+    "bash -c 'echo pkill -f vite; echo done'",
+    "bash -c 'rg \"pkill -f vite\" docs; echo done'",
+    "echo 'bash -c \"pkill -f vite; x\"'",
+    "git commit -m 'bash -c \"pkill -f vite; x\" kills itself'",
+    "rg -n 'sh -c .pkill -f vite; x' docs",
+    "ssh host bash -c 'pkill -f vite; echo done'",
+    "cat > stop.sh <<'EOF'\npkill -f vite\necho done\nEOF",
+    "bash scripts/stop.sh",
+    "bash -c 'cd web && pkill -f vite'",
+    "bash -c 'echo a; pkill -f vite'",
+    "bash -c 'pkill -O 60 -f vite; echo done'",
+    "bash -c 'pkill -H -f vite; echo done'",
+    "cat > stop.sh <<'EOF'\nbash -c 'pkill -f vite; echo done'\nEOF",
+    "git commit -F - <<-EOF\n\tbash -c 'pkill -f vite; echo done'\n\tEOF",
+    "true # bash -c 'pkill -f vite; echo done'",
+    "bash -c 'pkill -f \"a{99999999999}b\"; echo done'",
+    "bash -x scripts/stop.sh -c 'pkill -f vite; x'",
+]
+for command in SELF_KILLS:
+    result = run_linux(command)
+    assert result.returncode == 2 and 'also matches the shell running it' in result.stderr, (command, result)
+    assert run_on('darwin', command).returncode == 0, command
+for command in SAFE_KILLS:
+    result = run_linux(command)
+    assert result.returncode == 0 and not result.stderr, (command, result)
 bad = subprocess.run(['python3', str(HOOK)], input='not json', text=True, capture_output=True)
 assert bad.returncode == 0
 print('shell guard hook ok')
