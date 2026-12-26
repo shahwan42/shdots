@@ -22,4 +22,5 @@
 **Foodics work context**
 - Signed-in pages (GitHub Enterprise, Capital Admin, Snowsight and other work sites): Ahmed's Chrome holds the sessions, and this line is his standing request to use it. Open the page with Claude in Chrome first; ask him to sign in only when the extension is disconnected.
 - Facts saved in capital-api sessions (links, access paths, who owns what, tool quirks) are indexed in `~/.claude/projects/{{ .chezmoi.homeDir | replace "/" "-" }}-Code-foodics-capital-capital-api/memory/MEMORY.md`. In any other Foodics folder, read that index before asking Ahmed for a link or an access path.
+- Local slots (`~/Code/foodics/.dev/bin/slot`): when a slot misbehaves, run `slot doctor <slot>` before probing one fact at a time; each red line names its fix. After a hand workaround for a local-setup obstacle, run `slot note "<what failed, what you did instead>"` so the weekly review can turn it into a fix. A note never carries a secret, a merchant detail or personal data.
 {{ end -}}
