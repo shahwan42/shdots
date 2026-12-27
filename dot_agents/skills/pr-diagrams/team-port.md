@@ -8,9 +8,10 @@ Do not reopen these:
 
 1. The rule lives in the repository, so every agent that reads its instructions follows it. One owner document holds the rule, for example `docs/pull-request-diagrams.md`. The agent instructions file (`AGENTS.md`, `CLAUDE.md`, or equivalent) gets a one-sentence pointer. Other documents only point to the owner document.
 2. The view table is a menu, not a quota.
-3. The visible part carries the visual that explains the diff best: a table, a diagram, both, or none. A rollout stays visible directly under the `> [!IMPORTANT]` box when a person must act in three or more ordered steps. Every other view folds, one diagram per `<details>` block.
+3. The visible part carries the visual that explains the diff best: a table, a diagram, both, or none. A rollout stays visible directly under the `> [!IMPORTANT]` box when a person must act in three or more ordered steps, and a decision chart stays visible when the rule change is the point of the pull request. Every other view folds, one diagram per `<details>` block.
 4. Before/after pairs are part of the rule.
 5. The worked example comes from a real merged PR in the repository. If no merged PR exercises a view, leave that view out of the example and say so.
+6. Ahmed decided three things about the decision chart on 2026-12-24: its nodes carry domain words, not class names, with the method named in the caption; it may stay visible when the rule change is the point of the pull request; and the colours must tell new, changed and as-is apart, which is why there is a fourth `asis` class and why every node in an overview or a decision chart carries one. The "Business rules" section ports whole.
 
 ## Adapting the rule
 
@@ -21,7 +22,9 @@ Do not reopen these:
 
 ## Worked example
 
-Pick one real merged PR that touches several layers and has at least one complex operation or a data change. Draw only the views its subjects earn: overview, sequence zoom-in, ER data change, and rollout where they apply. Take the rollout from the repository's actual deploy documentation. Explain in one or two sentences why each skipped view was skipped. If the PR only adds things and reshapes nothing, say it needs no before/after pair.
+Two examples, each from a real merged PR. The first touches several layers and has at least one complex operation or a data change. Draw only the views its subjects earn: overview, sequence zoom-in, ER data change, and rollout where they apply. Take the rollout from the repository's actual deploy documentation. Explain in one or two sentences why each skipped view was skipped. If the PR only adds things and reshapes nothing, say it needs no before/after pair.
+
+The second is a pull request whose point is a business rule, drawn under "Business rules": one chart, domain words, every node classed. Where the repository has no merged rule change, say so and leave the second example out.
 
 ## Steps
 
