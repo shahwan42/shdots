@@ -56,7 +56,7 @@ this import.
 
 | Skill | Adaptation | Reason |
 | --- | --- | --- |
-| `handoff` | Ignored `.ai-output/prompts` save location, checkpoint export, portable skill names, reference repository rules, and checkpoint transfer | Agent handoffs between sessions |
+| `handoff` | Ignored `.ai-output/prompts` save location with a `~/.local/state/handoffs` fallback, dated snapshot, "what worked, what failed" section, checkpoint export, portable skill names, reference repository rules, and checkpoint transfer | Agent handoffs between sessions |
 | `code-review` | Tracker fallback and repository standards sources | No setup-skill dependency |
 | `pr` | Repository rules and GitHub templates win; optional glossary wording | FMS and other repos own their PR body |
 | `pr-diagrams` | `77fefcc` repository precedence and one diagram per fold; local validation only | Repo rules win; Ahmed decided 2026-10-15 |

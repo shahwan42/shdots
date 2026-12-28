@@ -11,15 +11,20 @@ Do not record credentials or session material. Link large artifacts.
 - Deferred choices:
 - Authority links (PRD, glossary, principles, decisions):
 - Decision sources (who said it, where):
+- Working preferences given for this task (quote and source; approvals go under
+  Authorization):
 
 ## Checkout and revisions
+
+Repeat this section for each repository the task touches.
 
 - Repository / worktree:
 - Branch and head:
 - Target ref and SHA (the pull request's actual base):
-- Pull request URL:
+- Pull request URL and state (open, merged, or closed; when checked):
 - Original stack-parent SHAs (if stacked):
 - Unrelated changes to preserve:
+- Local edits to revert before shipping (debug code, hard-coded hosts):
 
 ## Authorization
 
@@ -59,6 +64,7 @@ Include the identity details required by the resource type:
 
 - Browser ownership notes:
 - CI: head, base, result:
+- Baseline failures that predate the task (command, count, commit measured):
 - Evidence paths and inspection/upload status:
 - Remaining blockers:
 
