@@ -115,6 +115,14 @@ Library
 .ssh/authorized_keys
 {{ end -}}
 
+{{ if not (eq .hostname "as-host") -}}
+# as-host serves the local coding model that ~/.local/bin/claude-local talks to.
+# The server script and its login service belong to that one machine; the key
+# beside the script is copied by hand and never tracked.
+.config/local-coder
+Library/LaunchAgents/local.coder.plist
+{{ end -}}
+
 {{ if not (includeTemplate "has-personal" .) -}}
 .ssh/config.d/personal/github
 {{ end -}}

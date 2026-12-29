@@ -1,0 +1,15 @@
+#!/bin/sh
+# Claude Code on the local model served by as-host. Plain `claude` is untouched.
+# Loads no CLAUDE.md, hooks, plugins or MCP servers: they would fill the 64K context.
+key=$HOME/.config/local-coder/key
+url=http://as-host:8080
+[ -r "$key" ] || { echo "claude-local: no key at $key" >&2; exit 1; }
+# A version check needs no server, and T3 Code asks for one before each session.
+[ "$1" = --version ] || curl -sf -m 5 -o /dev/null "$url/health" || {
+  echo "claude-local: no answer from as-host. Is it awake, logged in and on Tailscale?" >&2; exit 1; }
+export ANTHROPIC_BASE_URL=$url ANTHROPIC_AUTH_TOKEN="$(cat "$key")" ANTHROPIC_API_KEY=
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=local-coder CLAUDE_CODE_SUBAGENT_MODEL=local-coder CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1
+export CLAUDE_CODE_MAX_CONTEXT_TOKENS=65536 CLAUDE_CODE_MAX_OUTPUT_TOKENS=32000 API_TIMEOUT_MS=1800000
+export CLAUDE_CODE_ATTRIBUTION_HEADER=0 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+# Ours comes last so no other model name can replace it: the 64K limit depends on it.
+exec claude "$@" --model local-coder --safe-mode --strict-mcp-config

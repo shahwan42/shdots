@@ -31,7 +31,7 @@ EXPECTED = sorted(
        '.config/shell', '.config/shell/aliases.sh',
        '.config/mise', '.config/mise/conf.d', '.config/mise/conf.d/shdots.toml',
        '.config/worktrunk', '.config/worktrunk/config.toml', '.gitignore_global',
-       '.local', '.local/bin', '.local/bin/chezmoi-health', '.local/bin/heavy',
+       '.local', '.local/bin', '.local/bin/chezmoi-health', '.local/bin/claude-local', '.local/bin/heavy',
        '.local/bin/shell-guard-hook', '.local/bin/stop-worktree-procs', '.local/share',
        '.ssh', '.ssh/config', '.ssh/config.d', '.ssh/config.d/personal', '.ssh/config.d/personal/github',
        '.ssh/config.d/work',
