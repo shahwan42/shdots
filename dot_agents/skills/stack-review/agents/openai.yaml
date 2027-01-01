@@ -1,0 +1,5 @@
+interface:
+  display_name: "Stack review"
+  short_description: "Review a PR stack with several models"
+policy:
+  allow_implicit_invocation: false
