@@ -20,6 +20,7 @@ init event.
 |---|---|---|
 | `agent-continuity` | `dot_agents/skills/agent-continuity` | yes |
 | `empirical-research` | `dot_agents/skills/empirical-research` | yes |
+| `stack-review` | `dot_agents/skills/stack-review` | yes |
 | `ux-research` | `dot_agents/skills/ux-research` | yes |
 
 `agent-continuity` is model-invoked, covering resumption after interruption

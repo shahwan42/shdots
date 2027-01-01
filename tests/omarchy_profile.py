@@ -20,7 +20,7 @@ AUDIT = Path(tempfile.mkdtemp(prefix='shdots-omarchy-audit-'))
 HOME = '/home/as'
 
 SKILLS = ['agent-continuity', 'browser-driving', 'code-review', 'empirical-research', 'grilling', 'handoff', 'migration',
-          'pr', 'pr-diagrams', 'resolving-merge-conflicts', 'stacked-prs', 'ux-research',
+          'pr', 'pr-diagrams', 'resolving-merge-conflicts', 'stack-review', 'stacked-prs', 'ux-research',
           'writing-for-agents']
 # Claude adapters: every skill but code-review (a built-in Claude command) and
 # browser-harness (only where its installer wrote the skill).
